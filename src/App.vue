@@ -34,8 +34,6 @@ const stickerQuotes = [
   'ask boldly, human'
 ]
 const stickerQuoteProgress = ref(0)
-const stickerCombo = ref(1)
-const stickerRound = ref(1)
 const stickerBubbleSeed = ref(0)
 const replies = [
   'Mrrp. That idea has whiskers, but no legs.',
@@ -52,19 +50,11 @@ const replies = [
 const status = computed(() => busy.value ? 'Thinking…' : 'Proxy active')
 const currentMessage = computed(() => messages.value[messages.value.length - 1])
 const stickerBubbleStyle = computed(() => {
-  const palettes = [
-    { ink: '#202026', fill: '#fffaf5', accent: '#f58b21' },
-    { ink: '#2f3e46', fill: '#f8fff9', accent: '#55cf6a' },
-    { ink: '#3d294f', fill: '#fff8ff', accent: '#b46cff' },
-    { ink: '#53321c', fill: '#fff9e9', accent: '#f3ba37' }
-  ]
-  const palette = palettes[stickerBubbleSeed.value % palettes.length]
-  const tilt = [-6, 4, -3, 6][stickerBubbleSeed.value % 4]
-  const scale = 0.96 + stickerQuoteProgress.value * 0.05
+  const tilt = [-6, -4, -7, -3][stickerBubbleSeed.value % 4]
+  const scale = 0.98 + stickerQuoteProgress.value * 0.025
   return {
-    '--bubble-ink': palette.ink,
-    '--bubble-fill': palette.fill,
-    '--bubble-accent': palette.accent,
+    '--bubble-ink': '#202026',
+    '--bubble-fill': '#fffaf5',
     '--bubble-tilt': `${tilt}deg`,
     '--bubble-scale': scale
   }
@@ -77,9 +67,9 @@ function noise(seed, index) {
 function makeBubblePath(seed, progress) {
   const points = Array.from({ length: 12 }, (_, index) => {
     const angle = (Math.PI * 2 * index) / 12
-    const xJitter = (noise(seed, index) - 0.5) * 15
-    const yJitter = (noise(seed + 4, index) - 0.5) * 12
-    const pulse = Math.sin(progress * Math.PI * 2 + index) * 3
+    const xJitter = (noise(seed, index) - 0.5) * 6
+    const yJitter = (noise(seed + 4, index) - 0.5) * 5
+    const pulse = Math.sin(progress * Math.PI * 2 + index) * 1.5
     return {
       x: 150 + Math.cos(angle) * (136 + xJitter + pulse),
       y: 68 + Math.sin(angle) * (54 + yJitter + pulse)
@@ -105,7 +95,6 @@ function pick(list) { return list[Math.floor(Math.random() * list.length)] }
 function runQuoteLoop() {
   const quote = stickerQuotes[quoteCursor]
   let character = 1
-  stickerRound.value = quoteCursor + 1
   stickerBubbleSeed.value += 1
   stickerQuoteProgress.value = character / quote.length
 
@@ -128,7 +117,6 @@ function runQuoteLoop() {
       typingTimer = window.setTimeout(deleteNext, 24 + Math.random() * 30)
       return
     }
-    stickerCombo.value = Math.min(stickerCombo.value + 1, 99)
     quoteCursor = (quoteCursor + 1) % stickerQuotes.length
     typingTimer = window.setTimeout(runQuoteLoop, 460)
   }
@@ -137,7 +125,6 @@ function runQuoteLoop() {
 }
 function rerollStickerQuote() {
   window.clearTimeout(typingTimer)
-  stickerCombo.value = Math.min(stickerCombo.value + 1, 99)
   quoteCursor = (quoteCursor + 1) % stickerQuotes.length
   typedQuote.value = ''
   runQuoteLoop()
@@ -200,14 +187,12 @@ onUnmounted(() => window.clearTimeout(typingTimer))
         <Transition name="quote" mode="out-in">
           <div class="sticker-bubble" :key="stickerBubbleSeed" :style="stickerBubbleStyle" role="button" tabindex="0" aria-label="Reroll sticker quote" @click="rerollStickerQuote" @keydown.enter.prevent="rerollStickerQuote">
             <svg class="sticker-bubble-graphic" viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true">
-              <path :d="stickerBubblePath" fill="var(--bubble-fill)" stroke="var(--bubble-ink)" stroke-width="6" stroke-linejoin="round" />
               <path :d="stickerTailPath" fill="var(--bubble-fill)" stroke="var(--bubble-ink)" stroke-width="6" stroke-linejoin="round" />
+              <path :d="stickerBubblePath" fill="var(--bubble-fill)" stroke="var(--bubble-ink)" stroke-width="6" stroke-linejoin="round" />
             </svg>
             <span class="sticker-bubble-content">
-              <small>CAT-CHAT // ROUND {{ stickerRound }}</small>
               <span>{{ typedQuote }}<span class="typing-caret" aria-hidden="true" /></span>
             </span>
-            <span class="sticker-game-meter"><b>⚡ ×{{ stickerCombo }}</b><i><em :style="{ width: `${stickerQuoteProgress * 100}%` }" /></i></span>
           </div>
         </Transition>
         <div class="sticker"><img src="/assets/sticker-cat.png" alt="Sunglasses cat sticker" /></div>

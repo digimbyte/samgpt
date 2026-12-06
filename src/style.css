@@ -47,14 +47,10 @@ button { cursor: pointer; }
 .sticker-stage { position: absolute; right: 18px; bottom: 22px; left: 18px; height: 244px; }
 .sticker { position: absolute; right: 0; bottom: 0; left: 0; width: 205px; transform: rotate(-5deg); }
 .sticker img { display: block; width: 100%; height: auto; }
-.sticker-bubble { position: absolute; z-index: 3; top: 0; left: 0; width: 100%; height: 158px; color: var(--bubble-ink); transform: rotate(var(--bubble-tilt)) scale(var(--bubble-scale)); transform-origin: 50% 78%; cursor: pointer; filter: drop-shadow(0 6px 0 #20202620); transition: transform .22s ease, filter .22s ease; }
-.sticker-bubble:hover, .sticker-bubble:focus-visible { transform: rotate(0deg) scale(1.04); filter: drop-shadow(0 8px 0 #20202625); outline: none; }
+.sticker-bubble { position: absolute; z-index: 3; top: 0; left: 0; width: 100%; height: 158px; color: var(--bubble-ink); transform: rotate(var(--bubble-tilt)) scale(var(--bubble-scale)); transform-origin: 50% 78%; cursor: pointer; filter: drop-shadow(0 6px 0 #20202620); transition: transform .22s ease; }
+.sticker-bubble:hover, .sticker-bubble:focus-visible { transform: rotate(var(--bubble-tilt)) scale(1.02); outline: none; }
 .sticker-bubble-graphic { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sticker-bubble-content { position: absolute; top: 30px; right: 11%; left: 11%; display: grid; gap: 5px; place-items: center; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; line-height: 1.15; }
-.sticker-bubble-content small { color: var(--bubble-accent); font-size: 8px; font-weight: 800; letter-spacing: .08em; }
-.sticker-game-meter { position: absolute; right: 15%; bottom: 22px; left: 15%; display: flex; align-items: center; gap: 6px; color: var(--bubble-accent); font: 700 9px/1 'Space Grotesk', sans-serif; }
-.sticker-game-meter i { display: block; flex: 1; height: 5px; overflow: hidden; border: 1px solid var(--bubble-accent); border-radius: 99px; }
-.sticker-game-meter em { display: block; height: 100%; border-radius: inherit; background: var(--bubble-accent); transition: width .1s linear; }
+.sticker-bubble-content { position: absolute; top: 38px; right: 11%; left: 11%; display: grid; place-items: center; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; line-height: 1.15; }
 
 .icon { position: relative; display: inline-block; flex: 0 0 20px; width: 20px; height: 20px; }
 .icon::before { position: absolute; inset: -5px 0 0; font-size: 21px; line-height: 20px; text-align: center; }
@@ -171,10 +167,7 @@ button { cursor: pointer; }
   .sticker-stage { right: 5px; bottom: 12px; left: 5px; height: 154px; }
   .sticker { width: 128px; }
   .sticker-bubble { height: 112px; }
-  .sticker-bubble-content { top: 23px; right: 9%; left: 9%; gap: 3px; font-size: 10px; }
-  .sticker-bubble-content small { font-size: 5px; }
-  .sticker-game-meter { right: 12%; bottom: 16px; left: 12%; gap: 3px; font-size: 6px; }
-  .sticker-game-meter i { height: 3px; }
+  .sticker-bubble-content { top: 28px; right: 9%; left: 9%; font-size: 10px; }
   .message-preview { font-size: 11px; }
   .composer { padding: 10px 10px 6px; border-radius: 16px; }
   .composer textarea { height: 42px; font-size: 13px; }
