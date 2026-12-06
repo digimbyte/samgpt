@@ -1,16 +1,19 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { auth, guestLogin, login, onAuthStateChanged, signOut } from './firebase'
+import SidebarNav from './components/SidebarNav.vue'
+import PromptChips from './components/PromptChips.vue'
+import ThreadList from './components/ThreadList.vue'
 
 const activeView = ref('chat')
 const draft = ref('')
 const busy = ref(false)
 const user = ref(null)
 const authError = ref('')
+const threads = ref([])
+const activeThreadId = ref('')
 const typedQuote = ref('')
-const messages = ref([
-  { id: 1, role: 'assistant', text: 'Bonjour, I’m SamGPT. Ask boldly. I may answer like a genius or an orange cat.' }
-])
+const messages = ref([])
 
 const navItems = [
   { id: 'new', icon: 'edit', label: 'New Chat' },
@@ -51,6 +54,69 @@ const replies = [
 ]
 const status = computed(() => busy.value ? 'Thinking…' : 'Proxy active')
 const currentMessage = computed(() => messages.value[messages.value.length - 1])
+const localUserId = computed(() => user.value?.uid || 'local-guest')
+function createId(prefix) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
+function starterMessages() {
+  return [{ id: createId('message'), role: 'assistant', text: helloMessage }]
+}
+function createThread() {
+  return {
+    id: createId('thread'),
+    title: 'New chat',
+    updatedAt: Date.now(),
+    messages: starterMessages()
+  }
+}
+function threadStorageKey(uid) {
+  return `samgpt:threads:${uid}`
+}
+function threadTitle(threadMessages) {
+  const firstUserMessage = threadMessages.find(message => message.role === 'user')
+  return firstUserMessage ? firstUserMessage.text.trim().slice(0, 36) : 'New chat'
+}
+function persistThreads() {
+  if (typeof window === 'undefined' || !activeThreadId.value) return
+  const activeThread = threads.value.find(thread => thread.id === activeThreadId.value)
+  if (!activeThread) return
+  activeThread.messages = messages.value.map(message => ({ ...message }))
+  activeThread.title = threadTitle(activeThread.messages)
+  activeThread.updatedAt = Date.now()
+  try { window.localStorage.setItem(threadStorageKey(localUserId.value), JSON.stringify(threads.value)) } catch { /* local storage can be unavailable in private contexts */ }
+}
+function loadThreads(uid) {
+  let savedThreads = []
+  try {
+    savedThreads = JSON.parse(window.localStorage.getItem(threadStorageKey(uid)) || '[]')
+  } catch { savedThreads = [] }
+  threads.value = Array.isArray(savedThreads) && savedThreads.length ? savedThreads : [createThread()]
+  activeThreadId.value = threads.value[0].id
+  messages.value = threads.value[0].messages?.length ? threads.value[0].messages.map(message => ({ ...message })) : starterMessages()
+  activeView.value = 'chat'
+  persistThreads()
+}
+function createLocalThread() {
+  persistThreads()
+  const thread = createThread()
+  threads.value.unshift(thread)
+  activeThreadId.value = thread.id
+  messages.value = thread.messages.map(message => ({ ...message }))
+  activeView.value = 'chat'
+  persistThreads()
+}
+function openThread(threadId) {
+  if (threadId === activeThreadId.value) {
+    activeView.value = 'chat'
+    return
+  }
+  persistThreads()
+  const thread = threads.value.find(item => item.id === threadId)
+  if (!thread) return
+  activeThreadId.value = thread.id
+  messages.value = thread.messages.map(message => ({ ...message }))
+  activeView.value = 'chat'
+}
 function isCompactLayout() {
   return window.matchMedia('(min-width: 641px) and (max-width: 900px)').matches
 }
@@ -166,18 +232,23 @@ function runQuoteLoop(now = performance.now()) {
   animationFrame = window.requestAnimationFrame(runQuoteLoop)
 }
 function selectView(view) {
+  if (view === 'new') {
+    createLocalThread()
+    return
+  }
   activeView.value = view
-  if (view === 'new') messages.value = [{ id: Date.now(), role: 'assistant', text: helloMessage }]
 }
 async function send(text = draft.value) {
   const cleanText = text.trim()
   if (!cleanText || busy.value) return
+  activeView.value = 'chat'
   messages.value.push({ id: Date.now(), role: 'user', text: cleanText })
   draft.value = ''
   busy.value = true
   await new Promise(resolve => window.setTimeout(resolve, 350))
   messages.value.push({ id: Date.now() + 1, role: 'assistant', text: pick(replies) })
   busy.value = false
+  persistThreads()
 }
 async function doLogin() {
   authError.value = ''
@@ -190,12 +261,17 @@ async function doGuestLogin() {
 
 onMounted(() => {
   if (auth) onAuthStateChanged(auth, value => { user.value = value })
+  loadThreads(localUserId.value)
   phaseStarted = performance.now()
   animationFrame = window.requestAnimationFrame(runQuoteLoop)
 })
 onUnmounted(() => {
+  persistThreads()
   window.cancelAnimationFrame(animationFrame)
 })
+watch(localUserId, uid => {
+  if (typeof window !== 'undefined') loadThreads(uid)
+}, { immediate: false })
 </script>
 
 <template>
@@ -208,19 +284,8 @@ onUnmounted(() => {
 
       <div class="sidebar-rule" />
 
-      <nav class="sidebar-nav" aria-label="SamGPT navigation">
-        <button
-          v-for="item in navItems"
-          :key="item.id"
-          class="nav-item"
-          :class="{ active: activeView === item.id }"
-          @click="selectView(item.id)"
-        >
-          <span class="icon" :class="`icon-${item.icon}`" />
-          <span>{{ item.label }}</span>
-          <i v-if="item.badge" class="nav-badge" />
-        </button>
-      </nav>
+      <SidebarNav :items="navItems" :active-id="activeView" @select="selectView" />
+      <ThreadList :threads="threads" :active-id="activeThreadId" @select="openThread" />
 
       <div class="sticker-stage">
         <div class="sticker-arrow" :style="stickerBubbleStyle">
@@ -280,9 +345,7 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <div class="prompt-row">
-        <button v-for="prompt in prompts" :key="prompt" @click="send(prompt)">✧ {{ prompt }}</button>
-      </div>
+      <PromptChips :prompts="prompts" @select="send" />
     </main>
 
   </div>
