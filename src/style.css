@@ -47,10 +47,11 @@ button { cursor: pointer; }
 .sticker-stage { position: absolute; right: 18px; bottom: 22px; left: 18px; height: 244px; }
 .sticker { position: absolute; right: 0; bottom: 0; left: 0; width: 205px; transform: rotate(-5deg); }
 .sticker img { display: block; width: 100%; height: auto; }
-.sticker-bubble { position: absolute; z-index: 3; top: 0; left: 0; width: 100%; height: 158px; color: var(--bubble-ink); transform: rotate(var(--bubble-tilt)) scale(var(--bubble-scale)); transform-origin: 50% 78%; cursor: pointer; filter: drop-shadow(0 6px 0 #20202620); transition: transform .22s ease; }
-.sticker-bubble:hover, .sticker-bubble:focus-visible { transform: rotate(var(--bubble-tilt)) scale(1.02); outline: none; }
-.sticker-bubble-graphic { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sticker-bubble-content { position: absolute; top: 38px; right: 11%; left: 11%; display: grid; place-items: center; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; line-height: 1.15; }
+.sticker-bubble { position: absolute; z-index: 3; top: 0; left: 20%; width: var(--bubble-width); height: var(--bubble-height); color: var(--bubble-ink); border: 5px solid var(--bubble-ink); border-radius: 48% 52% 50% 46% / 55% 48% 52% 45%; background: var(--bubble-fill); transform: rotate(var(--bubble-tilt)); transform-origin: 50% 78%; opacity: var(--bubble-opacity); pointer-events: none; filter: drop-shadow(0 6px 0 #20202620); }
+.sticker-bubble::before, .sticker-bubble::after { content: ''; position: absolute; left: 40%; pointer-events: none; clip-path: polygon(0 0, 100% 0, 54% 100%); transform: translateX(-50%) rotate(-4deg); }
+.sticker-bubble::before { z-index: 0; bottom: -86px; width: 40px; height: 92px; background: var(--bubble-ink); }
+.sticker-bubble::after { z-index: 1; bottom: -73px; width: 28px; height: 79px; background: var(--bubble-fill); }
+.sticker-bubble-content { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 8px 18px; text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; line-height: 1.15; }
 
 .icon { position: relative; display: inline-block; flex: 0 0 20px; width: 20px; height: 20px; }
 .icon::before { position: absolute; inset: -5px 0 0; font-size: 21px; line-height: 20px; text-align: center; }
@@ -166,8 +167,7 @@ button { cursor: pointer; }
   .hello-bubble { margin-bottom: 18px; padding: 11px 14px; font-size: 14px; }
   .sticker-stage { right: 5px; bottom: 12px; left: 5px; height: 154px; }
   .sticker { width: 128px; }
-  .sticker-bubble { height: 112px; }
-  .sticker-bubble-content { top: 28px; right: 9%; left: 9%; font-size: 10px; }
+  .sticker-bubble-content { padding: 5px 8px; font-size: 10px; }
   .message-preview { font-size: 11px; }
   .composer { padding: 10px 10px 6px; border-radius: 16px; }
   .composer textarea { height: 42px; font-size: 13px; }

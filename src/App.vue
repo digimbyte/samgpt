@@ -33,8 +33,10 @@ const stickerQuotes = [
   'sunbeam break!',
   'ask boldly, human'
 ]
-const stickerQuoteProgress = ref(0)
-const stickerBubbleSeed = ref(0)
+const bubblePhase = ref('collapsed')
+const bubbleMorph = ref(0)
+const bubbleWidth = ref(0)
+const bubbleHeight = ref(0)
 const replies = [
   'Mrrp. That idea has whiskers, but no legs.',
   'The orange braincell has entered the chat.',
@@ -50,84 +52,105 @@ const replies = [
 const status = computed(() => busy.value ? 'Thinking…' : 'Proxy active')
 const currentMessage = computed(() => messages.value[messages.value.length - 1])
 const stickerBubbleStyle = computed(() => {
-  const tilt = [-6, -4, -7, -3][stickerBubbleSeed.value % 4]
-  const scale = 0.98 + stickerQuoteProgress.value * 0.025
   return {
     '--bubble-ink': '#202026',
     '--bubble-fill': '#fffaf5',
-    '--bubble-tilt': `${tilt}deg`,
-    '--bubble-scale': scale
+    '--bubble-tilt': '-5deg',
+    '--bubble-width': `${bubbleWidth.value}px`,
+    '--bubble-height': `${bubbleHeight.value}px`,
+    '--bubble-opacity': Math.min(1, bubbleMorph.value * 1.35)
   }
 })
 
-function noise(seed, index) {
-  const value = Math.sin(seed * 91.17 + index * 37.31) * 43758.5453
-  return value - Math.floor(value)
+const phaseDurations = {
+  collapsed: 250,
+  growing: 420,
+  holding: 1700,
+  shrinking: 360
 }
-function makeBubblePath(seed, progress) {
-  const points = Array.from({ length: 12 }, (_, index) => {
-    const angle = (Math.PI * 2 * index) / 12
-    const xJitter = (noise(seed, index) - 0.5) * 6
-    const yJitter = (noise(seed + 4, index) - 0.5) * 5
-    const pulse = Math.sin(progress * Math.PI * 2 + index) * 1.5
-    return {
-      x: 150 + Math.cos(angle) * (136 + xJitter + pulse),
-      y: 68 + Math.sin(angle) * (54 + yJitter + pulse)
-    }
-  })
-  const midpoint = (from, to) => ({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 })
-  let path = `M ${midpoint(points[points.length - 1], points[0]).x} ${midpoint(points[points.length - 1], points[0]).y}`
-  points.forEach((point, index) => {
-    const nextMid = midpoint(point, points[(index + 1) % points.length])
-    path += ` Q ${point.x} ${point.y} ${nextMid.x} ${nextMid.y}`
-  })
-  return `${path} Z`
-}
-const stickerBubblePath = computed(() => makeBubblePath(stickerBubbleSeed.value, stickerQuoteProgress.value))
-const stickerTailPath = computed(() => {
-  const offset = (noise(stickerBubbleSeed.value, 22) - 0.5) * 24
-  return `M ${96 + offset} 112 C ${96 + offset} 130 ${84 + offset} 145 ${70 + offset} 158 C ${101 + offset} 150 ${124 + offset} 139 ${128 + offset} 117 Z`
-})
-
-let typingTimer
+const typingSpeed = 48
+const deletingSpeed = 28
+let animationFrame
+let phaseStarted = 0
 let quoteCursor = 0
+let typeIndex = 0
+let bubbleMeasureCanvas
 function pick(list) { return list[Math.floor(Math.random() * list.length)] }
-function runQuoteLoop() {
-  const quote = stickerQuotes[quoteCursor]
-  let character = 1
-  stickerBubbleSeed.value += 1
-  stickerQuoteProgress.value = character / quote.length
-
-  function typeNext() {
-    typedQuote.value = quote.slice(0, character)
-    stickerQuoteProgress.value = character / quote.length
-    if (character < quote.length) {
-      character += 1
-      typingTimer = window.setTimeout(typeNext, 42 + Math.random() * 42)
-      return
-    }
-    typingTimer = window.setTimeout(deleteNext, 1700)
+function bubbleDimensions(text) {
+  const compactLayout = window.matchMedia('(min-width: 641px) and (max-width: 900px)').matches
+  const fontSize = compactLayout ? 10 : 17
+  const minimum = compactLayout ? { width: 70, height: 38 } : { width: 84, height: 52 }
+  if (!text) return minimum
+  bubbleMeasureCanvas ||= document.createElement('canvas')
+  const context = bubbleMeasureCanvas.getContext('2d')
+  context.font = `700 ${fontSize}px 'Space Grotesk'`
+  const maxLineWidth = compactLayout ? 100 : 166
+  const measuredWidth = context.measureText(text).width
+  const lineCount = Math.max(1, Math.ceil(measuredWidth / maxLineWidth))
+  return {
+    width: Math.min(compactLayout ? 132 : 226, Math.max(minimum.width, Math.min(maxLineWidth, measuredWidth) + (compactLayout ? 34 : 46))),
+    height: minimum.height + (lineCount - 1) * (compactLayout ? 13 : 20)
   }
-
-  function deleteNext() {
-    if (character > 0) {
-      character -= 1
-      typedQuote.value = quote.slice(0, character)
-      stickerQuoteProgress.value = character / quote.length
-      typingTimer = window.setTimeout(deleteNext, 24 + Math.random() * 30)
-      return
-    }
-    quoteCursor = (quoteCursor + 1) % stickerQuotes.length
-    typingTimer = window.setTimeout(runQuoteLoop, 460)
-  }
-
-  typeNext()
 }
-function rerollStickerQuote() {
-  window.clearTimeout(typingTimer)
-  quoteCursor = (quoteCursor + 1) % stickerQuotes.length
-  typedQuote.value = ''
-  runQuoteLoop()
+function updateBubbleGeometry() {
+  const target = bubblePhase.value === 'collapsed'
+    ? { width: 0, height: 0 }
+    : bubbleDimensions(typedQuote.value)
+  const morph = bubblePhase.value === 'shrinking' ? 0 : bubbleMorph.value
+  const targetWidth = target.width * morph
+  const targetHeight = target.height * morph
+  bubbleWidth.value += (targetWidth - bubbleWidth.value) * 0.28
+  bubbleHeight.value += (targetHeight - bubbleHeight.value) * 0.28
+  if (Math.abs(targetWidth - bubbleWidth.value) < 0.25) bubbleWidth.value = targetWidth
+  if (Math.abs(targetHeight - bubbleHeight.value) < 0.25) bubbleHeight.value = targetHeight
+}
+function easeOutCubic(value) { return 1 - (1 - value) ** 3 }
+function easeInCubic(value) { return value ** 3 }
+function enterBubblePhase(next, now) {
+  bubblePhase.value = next
+  phaseStarted = now
+  if (next === 'collapsed') {
+    typedQuote.value = ''
+    typeIndex = 0
+    bubbleMorph.value = 0
+  }
+}
+function runQuoteLoop(now = performance.now()) {
+  const quote = stickerQuotes[quoteCursor]
+  const elapsed = now - phaseStarted
+
+  if (bubblePhase.value === 'collapsed') {
+    typedQuote.value = ''
+    bubbleMorph.value = 0
+    if (elapsed >= phaseDurations.collapsed) enterBubblePhase('growing', now)
+  } else if (bubblePhase.value === 'growing') {
+    const progress = Math.min(1, elapsed / phaseDurations.growing)
+    bubbleMorph.value = easeOutCubic(progress)
+    if (progress >= 1) enterBubblePhase('typing', now)
+  } else if (bubblePhase.value === 'typing') {
+    bubbleMorph.value = 1
+    typeIndex = Math.min(quote.length, Math.floor(elapsed / typingSpeed) + 1)
+    typedQuote.value = quote.slice(0, typeIndex)
+    if (typeIndex >= quote.length) enterBubblePhase('holding', now)
+  } else if (bubblePhase.value === 'holding') {
+    bubbleMorph.value = 1
+    if (elapsed >= phaseDurations.holding) enterBubblePhase('deleting', now)
+  } else if (bubblePhase.value === 'deleting') {
+    bubbleMorph.value = 1
+    typeIndex = Math.max(0, quote.length - Math.floor(elapsed / deletingSpeed))
+    typedQuote.value = quote.slice(0, typeIndex)
+    if (typeIndex <= 0) enterBubblePhase('shrinking', now)
+  } else if (bubblePhase.value === 'shrinking') {
+    const progress = Math.min(1, elapsed / phaseDurations.shrinking)
+    bubbleMorph.value = 1 - easeInCubic(progress)
+    if (progress >= 1) {
+      quoteCursor = (quoteCursor + 1) % stickerQuotes.length
+      enterBubblePhase('collapsed', now)
+    }
+  }
+
+  updateBubbleGeometry()
+  animationFrame = window.requestAnimationFrame(runQuoteLoop)
 }
 function selectView(view) {
   activeView.value = view
@@ -154,9 +177,12 @@ async function doGuestLogin() {
 
 onMounted(() => {
   if (auth) onAuthStateChanged(auth, value => { user.value = value })
-  runQuoteLoop()
+  phaseStarted = performance.now()
+  animationFrame = window.requestAnimationFrame(runQuoteLoop)
 })
-onUnmounted(() => window.clearTimeout(typingTimer))
+onUnmounted(() => {
+  window.cancelAnimationFrame(animationFrame)
+})
 </script>
 
 <template>
@@ -184,17 +210,11 @@ onUnmounted(() => window.clearTimeout(typingTimer))
       </nav>
 
       <div class="sticker-stage">
-        <Transition name="quote" mode="out-in">
-          <div class="sticker-bubble" :key="stickerBubbleSeed" :style="stickerBubbleStyle" role="button" tabindex="0" aria-label="Reroll sticker quote" @click="rerollStickerQuote" @keydown.enter.prevent="rerollStickerQuote">
-            <svg class="sticker-bubble-graphic" viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true">
-              <path :d="stickerTailPath" fill="var(--bubble-fill)" stroke="var(--bubble-ink)" stroke-width="6" stroke-linejoin="round" />
-              <path :d="stickerBubblePath" fill="var(--bubble-fill)" stroke="var(--bubble-ink)" stroke-width="6" stroke-linejoin="round" />
-            </svg>
-            <span class="sticker-bubble-content">
-              <span>{{ typedQuote }}<span class="typing-caret" aria-hidden="true" /></span>
-            </span>
-          </div>
-        </Transition>
+        <div class="sticker-bubble" :style="stickerBubbleStyle" aria-live="polite">
+          <span class="sticker-bubble-content">
+            <span>{{ typedQuote }}<span v-if="bubblePhase === 'typing'" class="typing-caret" aria-hidden="true" /></span>
+          </span>
+        </div>
         <div class="sticker"><img src="/assets/sticker-cat.png" alt="Sunglasses cat sticker" /></div>
       </div>
     </aside>
