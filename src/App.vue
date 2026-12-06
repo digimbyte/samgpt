@@ -408,9 +408,11 @@ onUnmounted(() => {
               class="message-row"
               :class="`message-row-${message.role}`"
             >
+              <img v-if="message.role === 'assistant'" class="response-burst" src="/assets/message-burst.png" alt="" />
               <div class="message-bubble">{{ message.text }}</div>
             </div>
             <div v-if="busy" class="message-row message-row-assistant">
+              <img class="response-burst" src="/assets/message-burst.png" alt="" />
               <div class="message-bubble message-bubble-thinking">The orange braincell is thinking…</div>
             </div>
           </div>
