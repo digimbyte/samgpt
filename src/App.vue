@@ -211,6 +211,7 @@ onUnmounted(() => {
 
       <div class="sticker-stage">
         <div class="sticker-arrow" :style="stickerBubbleStyle" aria-hidden="true">
+          <img class="sticker-tail" src="/assets/sticker-tail.png" alt="" />
           <div class="sticker-bubble" aria-live="polite">
             <span class="sticker-bubble-content">
               <span>{{ typedQuote }}<span v-if="bubblePhase === 'typing'" class="typing-caret" aria-hidden="true" /></span>
