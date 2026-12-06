@@ -33,6 +33,10 @@ const stickerQuotes = [
   'sunbeam break!',
   'ask boldly, human'
 ]
+const stickerQuoteProgress = ref(0)
+const stickerCombo = ref(1)
+const stickerRound = ref(1)
+const stickerBubbleSeed = ref(0)
 const replies = [
   'Mrrp. That idea has whiskers, but no legs.',
   'The orange braincell has entered the chat.',
@@ -47,6 +51,53 @@ const replies = [
 ]
 const status = computed(() => busy.value ? 'Thinking…' : 'Proxy active')
 const currentMessage = computed(() => messages.value[messages.value.length - 1])
+const stickerBubbleStyle = computed(() => {
+  const palettes = [
+    { ink: '#202026', fill: '#fffaf5', accent: '#f58b21' },
+    { ink: '#2f3e46', fill: '#f8fff9', accent: '#55cf6a' },
+    { ink: '#3d294f', fill: '#fff8ff', accent: '#b46cff' },
+    { ink: '#53321c', fill: '#fff9e9', accent: '#f3ba37' }
+  ]
+  const palette = palettes[stickerBubbleSeed.value % palettes.length]
+  const tilt = [-6, 4, -3, 6][stickerBubbleSeed.value % 4]
+  const scale = 0.96 + stickerQuoteProgress.value * 0.05
+  return {
+    '--bubble-ink': palette.ink,
+    '--bubble-fill': palette.fill,
+    '--bubble-accent': palette.accent,
+    '--bubble-tilt': `${tilt}deg`,
+    '--bubble-scale': scale
+  }
+})
+
+function noise(seed, index) {
+  const value = Math.sin(seed * 91.17 + index * 37.31) * 43758.5453
+  return value - Math.floor(value)
+}
+function makeBubblePath(seed, progress) {
+  const points = Array.from({ length: 12 }, (_, index) => {
+    const angle = (Math.PI * 2 * index) / 12
+    const xJitter = (noise(seed, index) - 0.5) * 15
+    const yJitter = (noise(seed + 4, index) - 0.5) * 12
+    const pulse = Math.sin(progress * Math.PI * 2 + index) * 3
+    return {
+      x: 150 + Math.cos(angle) * (136 + xJitter + pulse),
+      y: 68 + Math.sin(angle) * (54 + yJitter + pulse)
+    }
+  })
+  const midpoint = (from, to) => ({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 })
+  let path = `M ${midpoint(points[points.length - 1], points[0]).x} ${midpoint(points[points.length - 1], points[0]).y}`
+  points.forEach((point, index) => {
+    const nextMid = midpoint(point, points[(index + 1) % points.length])
+    path += ` Q ${point.x} ${point.y} ${nextMid.x} ${nextMid.y}`
+  })
+  return `${path} Z`
+}
+const stickerBubblePath = computed(() => makeBubblePath(stickerBubbleSeed.value, stickerQuoteProgress.value))
+const stickerTailPath = computed(() => {
+  const offset = (noise(stickerBubbleSeed.value, 22) - 0.5) * 24
+  return `M ${96 + offset} 112 C ${96 + offset} 130 ${84 + offset} 145 ${70 + offset} 158 C ${101 + offset} 150 ${124 + offset} 139 ${128 + offset} 117 Z`
+})
 
 let typingTimer
 let quoteCursor = 0
@@ -54,9 +105,13 @@ function pick(list) { return list[Math.floor(Math.random() * list.length)] }
 function runQuoteLoop() {
   const quote = stickerQuotes[quoteCursor]
   let character = 1
+  stickerRound.value = quoteCursor + 1
+  stickerBubbleSeed.value += 1
+  stickerQuoteProgress.value = character / quote.length
 
   function typeNext() {
     typedQuote.value = quote.slice(0, character)
+    stickerQuoteProgress.value = character / quote.length
     if (character < quote.length) {
       character += 1
       typingTimer = window.setTimeout(typeNext, 42 + Math.random() * 42)
@@ -69,14 +124,23 @@ function runQuoteLoop() {
     if (character > 0) {
       character -= 1
       typedQuote.value = quote.slice(0, character)
+      stickerQuoteProgress.value = character / quote.length
       typingTimer = window.setTimeout(deleteNext, 24 + Math.random() * 30)
       return
     }
+    stickerCombo.value = Math.min(stickerCombo.value + 1, 99)
     quoteCursor = (quoteCursor + 1) % stickerQuotes.length
     typingTimer = window.setTimeout(runQuoteLoop, 460)
   }
 
   typeNext()
+}
+function rerollStickerQuote() {
+  window.clearTimeout(typingTimer)
+  stickerCombo.value = Math.min(stickerCombo.value + 1, 99)
+  quoteCursor = (quoteCursor + 1) % stickerQuotes.length
+  typedQuote.value = ''
+  runQuoteLoop()
 }
 function selectView(view) {
   activeView.value = view
@@ -134,9 +198,16 @@ onUnmounted(() => window.clearTimeout(typingTimer))
 
       <div class="sticker-stage">
         <Transition name="quote" mode="out-in">
-          <div class="sticker-bubble" :key="quoteCursor">
-            {{ typedQuote }}<span class="typing-caret" aria-hidden="true" />
-            <span class="sticker-bubble-tail" />
+          <div class="sticker-bubble" :key="stickerBubbleSeed" :style="stickerBubbleStyle" role="button" tabindex="0" aria-label="Reroll sticker quote" @click="rerollStickerQuote" @keydown.enter.prevent="rerollStickerQuote">
+            <svg class="sticker-bubble-graphic" viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true">
+              <path :d="stickerBubblePath" fill="var(--bubble-fill)" stroke="var(--bubble-ink)" stroke-width="6" stroke-linejoin="round" />
+              <path :d="stickerTailPath" fill="var(--bubble-fill)" stroke="var(--bubble-ink)" stroke-width="6" stroke-linejoin="round" />
+            </svg>
+            <span class="sticker-bubble-content">
+              <small>CAT-CHAT // ROUND {{ stickerRound }}</small>
+              <span>{{ typedQuote }}<span class="typing-caret" aria-hidden="true" /></span>
+            </span>
+            <span class="sticker-game-meter"><b>⚡ ×{{ stickerCombo }}</b><i><em :style="{ width: `${stickerQuoteProgress * 100}%` }" /></i></span>
           </div>
         </Transition>
         <div class="sticker"><img src="/assets/sticker-cat.png" alt="Sunglasses cat sticker" /></div>
