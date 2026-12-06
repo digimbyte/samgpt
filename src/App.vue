@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { auth, onAuthStateChanged } from './firebase'
+import { auth, guestLogin, login, onAuthStateChanged } from './firebase'
 import SidebarNav from './components/SidebarNav.vue'
 import PromptChips from './components/PromptChips.vue'
 import ThreadList from './components/ThreadList.vue'
@@ -9,6 +9,8 @@ const activeView = ref('chat')
 const draft = ref('')
 const busy = ref(false)
 const user = ref(null)
+const authBusy = ref(false)
+const authError = ref('')
 const threads = ref([])
 const activeThreadId = ref('')
 const typedQuote = ref('')
@@ -89,6 +91,7 @@ const replies = [
 ]
 const currentMessage = computed(() => messages.value[messages.value.length - 1])
 const localUserId = computed(() => user.value?.uid || 'local-guest')
+const isLocalHost = computed(() => typeof window !== 'undefined' && ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname))
 function createId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
@@ -292,6 +295,17 @@ function selectView(view) {
   }
   activeView.value = view
 }
+async function authenticate(action) {
+  authError.value = ''
+  authBusy.value = true
+  try {
+    user.value = await action()
+  } catch (error) {
+    authError.value = error?.message || 'Sign-in failed. Try again.'
+  } finally {
+    authBusy.value = false
+  }
+}
 async function send(text = draft.value) {
   const cleanText = text.trim()
   if (!cleanText || busy.value) return
@@ -367,13 +381,27 @@ watch(localUserId, uid => {
           </div>
 
           <div class="composer">
-            <textarea v-model="draft" placeholder="Ask Sam something dangerous, brilliant, or stupid…" @keydown.enter.exact.prevent="send()" />
-            <div class="composer-toolbar">
-              <button aria-label="Attach">⌕</button>
-              <button aria-label="Browse">◎</button>
-              <button aria-label="Tune">☷</button>
-              <button class="send-button" aria-label="Send" @click="send()">➤</button>
+            <div v-if="!user" class="composer-auth">
+              <p>Sign in to send a message.</p>
+              <div class="auth-actions">
+                <button type="button" class="auth-button auth-button-primary" :disabled="authBusy" @click="authenticate(login)">
+                  {{ authBusy ? 'Connecting…' : 'Sign in with Google' }}
+                </button>
+                <button v-if="isLocalHost" type="button" class="auth-button" :disabled="authBusy" @click="authenticate(guestLogin)">
+                  Continue as guest
+                </button>
+              </div>
+              <small v-if="authError">{{ authError }}</small>
             </div>
+            <template v-else>
+              <textarea v-model="draft" placeholder="Ask Sam something dangerous, brilliant, or stupid…" @keydown.enter.exact.prevent="send()" />
+              <div class="composer-toolbar">
+                <button aria-label="Attach">⌕</button>
+                <button aria-label="Browse">◎</button>
+                <button aria-label="Tune">☷</button>
+                <button class="send-button" aria-label="Send" @click="send()">➤</button>
+              </div>
+            </template>
           </div>
         </div>
       </section>
