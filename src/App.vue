@@ -64,8 +64,9 @@ const stickerBubbleStyle = computed(() => {
     '--bubble-height': `${bubbleHeight.value}px`,
     '--pointer-left': compactLayout ? '86px' : '154px',
     '--pointer-top': compactLayout ? '66px' : '104px',
+    '--pointer-scale': `${0.12 + (0.88 * bubbleMorph.value)}`,
     '--bubble-offset-y': compactLayout ? '6px' : '8px',
-    '--bubble-opacity': Math.min(1, bubbleMorph.value * 1.35)
+    '--bubble-opacity': Math.min(1, Math.max(0.85, bubbleMorph.value * 1.35))
   }
 })
 
@@ -100,12 +101,16 @@ function bubbleDimensions(text) {
   }
 }
 function updateBubbleGeometry() {
-  const target = bubblePhase.value === 'collapsed'
-    ? { width: 0, height: 0 }
-    : bubbleDimensions(typedQuote.value)
-  const morph = bubblePhase.value === 'shrinking' ? 0 : bubbleMorph.value
-  const targetWidth = target.width * morph
-  const targetHeight = target.height * morph
+  const seed = { width: 10, height: 10 }
+  const fullText = bubblePhase.value === 'shrinking' ? stickerQuotes[quoteCursor] : typedQuote.value
+  const target = bubbleDimensions(fullText)
+  const morph = bubblePhase.value === 'collapsed'
+    ? 0
+    : bubblePhase.value === 'growing' || bubblePhase.value === 'shrinking'
+      ? bubbleMorph.value
+      : 1
+  const targetWidth = seed.width + (target.width - seed.width) * morph
+  const targetHeight = seed.height + (target.height - seed.height) * morph
   bubbleWidth.value += (targetWidth - bubbleWidth.value) * 0.28
   bubbleHeight.value += (targetHeight - bubbleHeight.value) * 0.28
   if (Math.abs(targetWidth - bubbleWidth.value) < 0.25) bubbleWidth.value = targetWidth
@@ -219,7 +224,7 @@ onUnmounted(() => {
       <div class="sticker-stage">
         <div class="sticker-arrow" :style="stickerBubbleStyle">
           <img class="sticker-tail" src="/assets/sticker-tail.png" alt="" />
-          <div class="sticker-bubble" aria-live="polite">
+          <div class="sticker-bubble" :class="{ 'is-seed': bubbleWidth <= 10.25 }" aria-live="polite">
             <span class="sticker-bubble-content">
               <span>{{ typedQuote }}<span v-if="bubblePhase === 'typing'" class="typing-caret" aria-hidden="true" /></span>
             </span>
