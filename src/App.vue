@@ -383,10 +383,6 @@ onUnmounted(() => {
         <SidebarNav :items="navItems" :active-id="activeView" @select="selectView" />
         <ThreadList :threads="threads" :active-id="activeThreadId" @select="openThread" @delete="deleteThread" />
       </template>
-      <section v-else class="sidebar-login-gate" aria-label="Sign in to unlock chats">
-        <img src="/assets/logo-cat.png" alt="" />
-        <p>Sign in to unlock chats.</p>
-      </section>
 
       <div class="sticker-stage">
         <div class="sticker-arrow" :style="stickerBubbleStyle">
