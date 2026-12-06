@@ -318,7 +318,7 @@ async function send(text = draft.value) {
   draft.value = ''
   persistThreads()
   busy.value = true
-  await new Promise(resolve => window.setTimeout(resolve, 350))
+  await new Promise(resolve => window.setTimeout(resolve, 1000))
   messages.value.push({ id: Date.now() + 1, role: 'assistant', text: pick(replies) })
   busy.value = false
   persistThreads()
