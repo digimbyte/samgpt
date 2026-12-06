@@ -56,8 +56,12 @@ const stickerBubbleStyle = computed(() => {
     '--bubble-ink': '#202026',
     '--bubble-fill': '#fffaf5',
     '--bubble-tilt': '-5deg',
+    '--bubble-left': '20%',
+    '--bubble-top': '0px',
     '--bubble-width': `${bubbleWidth.value}px`,
     '--bubble-height': `${bubbleHeight.value}px`,
+    '--pointer-offset-x': `${Math.max(8, bubbleWidth.value * 0.36)}px`,
+    '--pointer-offset-y': `${Math.max(0, bubbleHeight.value - 6)}px`,
     '--bubble-opacity': Math.min(1, bubbleMorph.value * 1.35)
   }
 })
@@ -210,7 +214,7 @@ onUnmounted(() => {
       </nav>
 
       <div class="sticker-stage">
-        <div class="sticker-arrow" :style="stickerBubbleStyle" aria-hidden="true">
+        <div class="sticker-arrow" :style="stickerBubbleStyle">
           <img class="sticker-tail" src="/assets/sticker-tail.png" alt="" />
           <div class="sticker-bubble" aria-live="polite">
             <span class="sticker-bubble-content">
