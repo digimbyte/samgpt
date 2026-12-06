@@ -84,6 +84,10 @@ button { cursor: pointer; }
 
 .chat-card { margin-top: 18px; padding: 29px 28px 24px; border: 1px solid #f3d9c1; border-radius: 34px; background: #fffaf5; box-shadow: 0 15px 30px #d9c8ba80; }
 .hello-bubble { position: relative; max-width: 720px; margin: 0 auto 26px; padding: 18px 36px; border: 1px solid #f1dfd2; border-radius: 38px; background: #fffaf5; box-shadow: 0 7px 20px #e8d9cc; text-align: center; font-size: 22px; font-weight: 700; line-height: 1.24; }
+.hello-bubble::before, .hello-bubble::after { position: absolute; top: 50%; color: #f48218; font: 800 23px/1 'Space Grotesk'; letter-spacing: 2px; }
+.hello-bubble::before { content: '!!!'; left: -54px; transform: translateY(-50%) rotate(-18deg); }
+.hello-bubble::after { content: '!!'; right: -49px; transform: translateY(-50%) rotate(18deg); }
+.hello-accent { color: #f48218; }
 .hello-bubble-tail { position: absolute; left: 50%; bottom: -15px; border: 15px solid transparent; border-top-color: #f1dfd2; transform: translateX(-50%); }
 .typing-caret { display: inline-block; width: 2px; height: 1em; margin-left: 5px; vertical-align: -2px; background: #e8750e; animation: caret-blink .8s steps(1) infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
