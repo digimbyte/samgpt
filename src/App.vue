@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { auth, guestLogin, login, onAuthStateChanged, signOut } from './firebase'
+import { auth, onAuthStateChanged } from './firebase'
 import SidebarNav from './components/SidebarNav.vue'
 import PromptChips from './components/PromptChips.vue'
 import ThreadList from './components/ThreadList.vue'
@@ -9,18 +9,13 @@ const activeView = ref('chat')
 const draft = ref('')
 const busy = ref(false)
 const user = ref(null)
-const authError = ref('')
 const threads = ref([])
 const activeThreadId = ref('')
 const typedQuote = ref('')
 const messages = ref([])
 
 const navItems = [
-  { id: 'new', icon: 'edit', label: 'New Chat' },
-  { id: 'chat', icon: 'chat', label: 'Chat' },
-  { id: 'history', icon: 'clock', label: 'History' },
-  { id: 'catsults', icon: 'cat', label: 'Catsults' },
-  { id: 'settings', icon: 'gear', label: 'Settings' }
+  { id: 'new', icon: 'edit', label: 'New Chat' }
 ]
 const prompts = ['Give me a terrible idea', 'Explain something, but like a cat', 'Roast me (gently)']
 const helloMessage = 'Bonjour, I’m SamGPT. Ask boldly. I may answer like a genius or an orange cat.'
@@ -52,7 +47,6 @@ const replies = [
   'Excellent question. Suspiciously excellent.',
   'Mandatory sunbeam break approved.'
 ]
-const status = computed(() => busy.value ? 'Thinking…' : 'Proxy active')
 const currentMessage = computed(() => messages.value[messages.value.length - 1])
 const localUserId = computed(() => user.value?.uid || 'local-guest')
 function createId(prefix) {
@@ -83,6 +77,9 @@ function persistThreads() {
   activeThread.messages = messages.value.map(message => ({ ...message }))
   activeThread.title = threadTitle(activeThread.messages)
   activeThread.updatedAt = Date.now()
+  saveThreads()
+}
+function saveThreads() {
   try { window.localStorage.setItem(threadStorageKey(localUserId.value), JSON.stringify(threads.value)) } catch { /* local storage can be unavailable in private contexts */ }
 }
 function loadThreads(uid) {
@@ -90,20 +87,17 @@ function loadThreads(uid) {
   try {
     savedThreads = JSON.parse(window.localStorage.getItem(threadStorageKey(uid)) || '[]')
   } catch { savedThreads = [] }
-  threads.value = Array.isArray(savedThreads) && savedThreads.length ? savedThreads : [createThread()]
-  activeThreadId.value = threads.value[0].id
-  messages.value = threads.value[0].messages?.length ? threads.value[0].messages.map(message => ({ ...message })) : starterMessages()
-  activeView.value = 'chat'
-  persistThreads()
+  threads.value = Array.isArray(savedThreads) ? savedThreads : []
+  const firstThread = threads.value[0]
+  activeThreadId.value = firstThread?.id || ''
+  messages.value = firstThread?.messages?.length ? firstThread.messages.map(message => ({ ...message })) : starterMessages()
+  activeView.value = firstThread ? 'chat' : 'new'
 }
-function createLocalThread() {
+function startNewChat() {
   persistThreads()
-  const thread = createThread()
-  threads.value.unshift(thread)
-  activeThreadId.value = thread.id
-  messages.value = thread.messages.map(message => ({ ...message }))
-  activeView.value = 'chat'
-  persistThreads()
+  activeThreadId.value = ''
+  messages.value = starterMessages()
+  activeView.value = 'new'
 }
 function openThread(threadId) {
   if (threadId === activeThreadId.value) {
@@ -116,6 +110,20 @@ function openThread(threadId) {
   activeThreadId.value = thread.id
   messages.value = thread.messages.map(message => ({ ...message }))
   activeView.value = 'chat'
+}
+function deleteThread(threadId) {
+  persistThreads()
+  const deletedIndex = threads.value.findIndex(thread => thread.id === threadId)
+  if (deletedIndex < 0) return
+  const wasActive = activeThreadId.value === threadId
+  threads.value.splice(deletedIndex, 1)
+  if (wasActive) {
+    const nextThread = threads.value[0]
+    activeThreadId.value = nextThread?.id || ''
+    messages.value = nextThread?.messages?.length ? nextThread.messages.map(message => ({ ...message })) : starterMessages()
+    activeView.value = nextThread ? 'chat' : 'new'
+  }
+  saveThreads()
 }
 function isCompactLayout() {
   return window.matchMedia('(min-width: 641px) and (max-width: 900px)').matches
@@ -233,7 +241,7 @@ function runQuoteLoop(now = performance.now()) {
 }
 function selectView(view) {
   if (view === 'new') {
-    createLocalThread()
+    startNewChat()
     return
   }
   activeView.value = view
@@ -241,6 +249,11 @@ function selectView(view) {
 async function send(text = draft.value) {
   const cleanText = text.trim()
   if (!cleanText || busy.value) return
+  if (!activeThreadId.value) {
+    const thread = createThread()
+    threads.value.unshift(thread)
+    activeThreadId.value = thread.id
+  }
   activeView.value = 'chat'
   messages.value.push({ id: Date.now(), role: 'user', text: cleanText })
   draft.value = ''
@@ -250,15 +263,6 @@ async function send(text = draft.value) {
   busy.value = false
   persistThreads()
 }
-async function doLogin() {
-  authError.value = ''
-  try { user.value = await login() } catch (error) { authError.value = error.message }
-}
-async function doGuestLogin() {
-  authError.value = ''
-  try { user.value = await guestLogin() } catch (error) { authError.value = error.message }
-}
-
 onMounted(() => {
   if (auth) onAuthStateChanged(auth, value => { user.value = value })
   loadThreads(localUserId.value)
@@ -285,7 +289,7 @@ watch(localUserId, uid => {
       <div class="sidebar-rule" />
 
       <SidebarNav :items="navItems" :active-id="activeView" @select="selectView" />
-      <ThreadList :threads="threads" :active-id="activeThreadId" @select="openThread" />
+      <ThreadList :threads="threads" :active-id="activeThreadId" @select="openThread" @delete="deleteThread" />
 
       <div class="sticker-stage">
         <div class="sticker-arrow" :style="stickerBubbleStyle">
@@ -301,34 +305,17 @@ watch(localUserId, uid => {
     </aside>
 
     <main class="main-column">
-      <header class="topbar">
-        <div class="topbar-chip"><span class="status-dot" />{{ status }}</div>
-      </header>
-
       <section class="concept-hero" aria-label="SamGPT concept hero">
         <img class="hero-art" src="/assets/hero-banner.png" alt="Orange cat SamGPT artwork" />
       </section>
 
       <section class="chat-card">
-        <div v-if="activeView === 'new' || activeView === 'chat'" class="hello-bubble">
+        <div class="hello-bubble">
           {{ helloMessage }}
           <span class="hello-bubble-tail" />
         </div>
 
-        <div v-if="activeView === 'history'" class="panel-message">History will live here once your first chat is saved.</div>
-        <div v-else-if="activeView === 'catsults'" class="panel-message">Catsults are loading: 100% nap science, 0% peer review.</div>
-        <div v-else-if="activeView === 'settings'" class="panel-message settings-panel">
-          <strong>Settings</strong>
-          <span>Authentication and chat controls live here.</span>
-          <div v-if="!user" class="auth-row">
-            <button class="button button-orange" @click="doLogin">Sign in with Google</button>
-            <button class="button button-dark" @click="doGuestLogin">Continue as guest</button>
-            <small v-if="authError">{{ authError }}</small>
-          </div>
-          <div v-else class="signed-in">Signed in as {{ user.displayName || 'guest' }} · <button @click="signOut(auth)">Sign out</button></div>
-        </div>
-
-        <div v-else class="chat-area">
+        <div class="chat-area">
           <div v-if="messages.length > 1 || busy" class="message-preview" :class="{ thinking: busy }">
             {{ busy ? 'The orange braincell is thinking…' : currentMessage.text }}
           </div>
