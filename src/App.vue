@@ -210,10 +210,12 @@ onUnmounted(() => {
       </nav>
 
       <div class="sticker-stage">
-        <div class="sticker-bubble" :style="stickerBubbleStyle" aria-live="polite">
-          <span class="sticker-bubble-content">
-            <span>{{ typedQuote }}<span v-if="bubblePhase === 'typing'" class="typing-caret" aria-hidden="true" /></span>
-          </span>
+        <div class="sticker-arrow" :style="stickerBubbleStyle" aria-hidden="true">
+          <div class="sticker-bubble" aria-live="polite">
+            <span class="sticker-bubble-content">
+              <span>{{ typedQuote }}<span v-if="bubblePhase === 'typing'" class="typing-caret" aria-hidden="true" /></span>
+            </span>
+          </div>
         </div>
         <div class="sticker"><img src="/assets/sticker-cat.png" alt="Sunglasses cat sticker" /></div>
       </div>
