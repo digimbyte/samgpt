@@ -150,6 +150,12 @@ function loadThreads(uid, { restoreActive = false } = {}) {
   messages.value = activeThread?.messages?.length ? activeThread.messages.map(message => ({ ...message })) : starterMessages()
   activeView.value = activeThread ? 'chat' : 'new'
 }
+function resetUnauthenticatedChat() {
+  threads.value = []
+  activeThreadId.value = ''
+  messages.value = starterMessages()
+  activeView.value = 'new'
+}
 function startNewChat() {
   persistThreads()
   activeThreadId.value = ''
@@ -347,11 +353,12 @@ onMounted(() => {
     let initialAuthState = true
     onAuthStateChanged(auth, value => {
       user.value = value
-      loadThreads(value?.uid || 'local-guest', { restoreActive: initialAuthState })
+      if (value) loadThreads(value.uid, { restoreActive: initialAuthState })
+      else resetUnauthenticatedChat()
       initialAuthState = false
     })
   } else {
-    loadThreads('local-guest', { restoreActive: true })
+    resetUnauthenticatedChat()
   }
   phaseStarted = performance.now()
   animationFrame = window.requestAnimationFrame(runQuoteLoop)
@@ -372,8 +379,14 @@ onUnmounted(() => {
 
       <div class="sidebar-rule" />
 
-      <SidebarNav :items="navItems" :active-id="activeView" @select="selectView" />
-      <ThreadList :threads="threads" :active-id="activeThreadId" @select="openThread" @delete="deleteThread" />
+      <template v-if="user">
+        <SidebarNav :items="navItems" :active-id="activeView" @select="selectView" />
+        <ThreadList :threads="threads" :active-id="activeThreadId" @select="openThread" @delete="deleteThread" />
+      </template>
+      <section v-else class="sidebar-login-gate" aria-label="Sign in to unlock chats">
+        <img src="/assets/logo-cat.png" alt="" />
+        <p>Sign in to unlock chats.</p>
+      </section>
 
       <div class="sticker-stage">
         <div class="sticker-arrow" :style="stickerBubbleStyle">
