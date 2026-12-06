@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { auth, guestLogin, login, onAuthStateChanged } from './firebase'
 import SidebarNav from './components/SidebarNav.vue'
 import PromptChips from './components/PromptChips.vue'
@@ -108,6 +108,9 @@ function createThread() {
 function threadStorageKey(uid) {
   return `samgpt:threads:${uid}`
 }
+function activeThreadStorageKey(uid) {
+  return `samgpt:active-thread:${uid}`
+}
 function threadTitle(threadMessages) {
   const firstUserMessage = threadMessages.find(message => message.role === 'user')
   return firstUserMessage ? firstUserMessage.text.trim().slice(0, 36) : 'New chat'
@@ -119,25 +122,38 @@ function persistThreads() {
   activeThread.messages = messages.value.map(message => ({ ...message }))
   activeThread.title = threadTitle(activeThread.messages)
   activeThread.updatedAt = Date.now()
+  saveActiveThreadId(localUserId.value, activeThread.id)
   saveThreads()
 }
 function saveThreads() {
   try { window.localStorage.setItem(threadStorageKey(localUserId.value), JSON.stringify(threads.value)) } catch { /* local storage can be unavailable in private contexts */ }
 }
-function loadThreads(uid) {
+function saveActiveThreadId(uid, threadId) {
+  try {
+    if (threadId) window.sessionStorage.setItem(activeThreadStorageKey(uid), threadId)
+    else window.sessionStorage.removeItem(activeThreadStorageKey(uid))
+  } catch { /* session storage can be unavailable in private contexts */ }
+}
+function loadThreads(uid, { restoreActive = false } = {}) {
   let savedThreads = []
   try {
     savedThreads = JSON.parse(window.localStorage.getItem(threadStorageKey(uid)) || '[]')
   } catch { savedThreads = [] }
   threads.value = Array.isArray(savedThreads) ? savedThreads : []
-  const firstThread = threads.value[0]
-  activeThreadId.value = firstThread?.id || ''
-  messages.value = firstThread?.messages?.length ? firstThread.messages.map(message => ({ ...message })) : starterMessages()
-  activeView.value = firstThread ? 'chat' : 'new'
+  let activeThread = null
+  if (restoreActive) {
+    let savedActiveThreadId = ''
+    try { savedActiveThreadId = window.sessionStorage.getItem(activeThreadStorageKey(uid)) || '' } catch { /* session storage can be unavailable in private contexts */ }
+    activeThread = threads.value.find(thread => thread.id === savedActiveThreadId) || null
+  }
+  activeThreadId.value = activeThread?.id || ''
+  messages.value = activeThread?.messages?.length ? activeThread.messages.map(message => ({ ...message })) : starterMessages()
+  activeView.value = activeThread ? 'chat' : 'new'
 }
 function startNewChat() {
   persistThreads()
   activeThreadId.value = ''
+  saveActiveThreadId(localUserId.value, '')
   messages.value = starterMessages()
   activeView.value = 'new'
 }
@@ -150,6 +166,7 @@ function openThread(threadId) {
   const thread = threads.value.find(item => item.id === threadId)
   if (!thread) return
   activeThreadId.value = thread.id
+  saveActiveThreadId(localUserId.value, thread.id)
   messages.value = thread.messages.map(message => ({ ...message }))
   activeView.value = 'chat'
 }
@@ -162,6 +179,7 @@ function deleteThread(threadId) {
   if (wasActive) {
     const nextThread = threads.value[0]
     activeThreadId.value = nextThread?.id || ''
+    saveActiveThreadId(localUserId.value, activeThreadId.value)
     messages.value = nextThread?.messages?.length ? nextThread.messages.map(message => ({ ...message })) : starterMessages()
     activeView.value = nextThread ? 'chat' : 'new'
   }
@@ -299,6 +317,7 @@ async function authenticate(action) {
   authBusy.value = true
   try {
     user.value = await action()
+    if (!auth) loadThreads(user.value.uid, { restoreActive: false })
   } catch (error) {
     authError.value = error?.message || 'Sign-in failed. Try again.'
   } finally {
@@ -324,8 +343,16 @@ async function send(text = draft.value) {
   persistThreads()
 }
 onMounted(() => {
-  if (auth) onAuthStateChanged(auth, value => { user.value = value })
-  loadThreads(localUserId.value)
+  if (auth) {
+    let initialAuthState = true
+    onAuthStateChanged(auth, value => {
+      user.value = value
+      loadThreads(value?.uid || 'local-guest', { restoreActive: initialAuthState })
+      initialAuthState = false
+    })
+  } else {
+    loadThreads('local-guest', { restoreActive: true })
+  }
   phaseStarted = performance.now()
   animationFrame = window.requestAnimationFrame(runQuoteLoop)
 })
@@ -333,9 +360,6 @@ onUnmounted(() => {
   persistThreads()
   window.cancelAnimationFrame(animationFrame)
 })
-watch(localUserId, uid => {
-  if (typeof window !== 'undefined') loadThreads(uid)
-}, { immediate: false })
 </script>
 
 <template>
