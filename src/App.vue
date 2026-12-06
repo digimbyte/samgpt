@@ -199,6 +199,12 @@ let quoteCursor = 0
 let typeIndex = 0
 let bubbleMeasureCanvas
 function pick(list) { return list[Math.floor(Math.random() * list.length)] }
+function pickNextQuote() {
+  if (stickerQuotes.length < 2) return
+  let nextCursor = quoteCursor
+  while (nextCursor === quoteCursor) nextCursor = Math.floor(Math.random() * stickerQuotes.length)
+  quoteCursor = nextCursor
+}
 function bubbleDimensions(text) {
   const compactLayout = isCompactLayout()
   const fontSize = compactLayout ? 10 : 17
@@ -271,7 +277,7 @@ function runQuoteLoop(now = performance.now()) {
     const progress = Math.min(1, elapsed / phaseDurations.shrinking)
     bubbleMorph.value = 1 - easeInCubic(progress)
     if (progress >= 1) {
-      quoteCursor = (quoteCursor + 1) % stickerQuotes.length
+      pickNextQuote()
       enterBubblePhase('collapsed', now)
     }
   }
