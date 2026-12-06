@@ -64,7 +64,6 @@ const stickerBubbleStyle = computed(() => {
     '--bubble-height': `${bubbleHeight.value}px`,
     '--pointer-left': compactLayout ? '86px' : '154px',
     '--pointer-top': compactLayout ? '66px' : '104px',
-    '--bubble-anchor-x': compactLayout ? '25px' : '27px',
     '--bubble-offset-y': compactLayout ? '6px' : '8px',
     '--bubble-opacity': Math.min(1, bubbleMorph.value * 1.35)
   }
