@@ -1,6 +1,6 @@
 # SamGPT
 
-Cross-platform two-part scaffold for a communal, SFW cat chatbot.
+Cross-platform two-part scaffold for a private, SFW cat chatbot.
 
 - `src/`: static Vue SPA, deployable to Firebase Hosting, with Google/guest Firebase Auth.
 - `backend/`: FastAPI service with a single-slot GPU semaphore.

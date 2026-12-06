@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { auth, guestLogin, login, onAuthStateChanged, signOut } from './firebase'
 
-const activeView = ref('shared')
+const activeView = ref('chat')
 const draft = ref('')
 const busy = ref(false)
 const user = ref(null)
@@ -14,7 +14,7 @@ const messages = ref([
 
 const navItems = [
   { id: 'new', icon: 'edit', label: 'New Chat' },
-  { id: 'shared', icon: 'users', label: 'Shared Thread', badge: true },
+  { id: 'chat', icon: 'chat', label: 'Chat' },
   { id: 'history', icon: 'clock', label: 'History' },
   { id: 'catsults', icon: 'cat', label: 'Catsults' },
   { id: 'settings', icon: 'gear', label: 'Settings' }
@@ -237,9 +237,7 @@ onUnmounted(() => {
 
     <main class="main-column">
       <header class="topbar">
-        <div class="topbar-chip"><span class="icon icon-users" />Shared Instance</div>
         <div class="topbar-chip"><span class="status-dot" />{{ status }}</div>
-        <div class="lurkers"><span class="icon icon-users" /><strong>427</strong> users lurking</div>
       </header>
 
       <section class="concept-hero" aria-label="SamGPT concept hero">
@@ -247,16 +245,16 @@ onUnmounted(() => {
       </section>
 
       <section class="chat-card">
-        <div v-if="activeView === 'new' || activeView === 'shared'" class="hello-bubble">
+        <div v-if="activeView === 'new' || activeView === 'chat'" class="hello-bubble">
           {{ helloMessage }}
           <span class="hello-bubble-tail" />
         </div>
 
-        <div v-if="activeView === 'history'" class="panel-message">History will live here once the first communal thread is saved.</div>
+        <div v-if="activeView === 'history'" class="panel-message">History will live here once your first chat is saved.</div>
         <div v-else-if="activeView === 'catsults'" class="panel-message">Catsults are loading: 100% nap science, 0% peer review.</div>
         <div v-else-if="activeView === 'settings'" class="panel-message settings-panel">
           <strong>Settings</strong>
-          <span>Authentication and communal-chat controls live here.</span>
+          <span>Authentication and chat controls live here.</span>
           <div v-if="!user" class="auth-row">
             <button class="button button-orange" @click="doLogin">Sign in with Google</button>
             <button class="button button-dark" @click="doGuestLogin">Continue as guest</button>
@@ -287,12 +285,5 @@ onUnmounted(() => {
       </div>
     </main>
 
-    <aside class="info-card">
-      <div class="info-heading"><h2><span class="icon icon-users" /><strong>427</strong> users lurking</h2><p>You’re chatting on a shared, proxy-backed instance.</p></div>
-      <div class="info-item"><span class="info-icon cloud">☁</span><div><b>Shared Instance</b><small>One chat for everyone</small></div></div>
-      <div class="info-item"><span class="info-icon online">●</span><div><b>Proxy Active</b><small>Requests routed through our proxy</small></div></div>
-      <div class="info-item"><span class="info-icon community">♧</span><div><b>Communal Chat</b><small>Responses are for the whole gang</small></div></div>
-      <div class="card-art"><img src="/assets/card-cat.png" alt="Orange cat card artwork" /></div>
-    </aside>
   </div>
 </template>
