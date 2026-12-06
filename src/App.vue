@@ -7,8 +7,7 @@ const draft = ref('')
 const busy = ref(false)
 const user = ref(null)
 const authError = ref('')
-const quoteIndex = ref(0)
-const quoteVisible = ref(true)
+const typedQuote = ref('')
 const messages = ref([
   { id: 1, role: 'assistant', text: 'Bonjour, I’m SamGPT. Ask boldly. I may answer like a genius or an orange cat.' }
 ])
@@ -21,17 +20,18 @@ const navItems = [
   { id: 'settings', icon: 'gear', label: 'Settings' }
 ]
 const prompts = ['Give me a terrible idea', 'Explain something, but like a cat', 'Roast me (gently)']
-const quotes = [
-  'Bonjour, I’m SamGPT. Ask boldly. I may answer like a genius or an orange cat.',
-  'One orange braincell. Shared by everyone.',
-  'Please admire my excellent whiskers.',
-  'I have a plan. It involves snacks.',
-  'Ask boldly. I may answer like a cat.',
-  'The vibes are immaculate.',
-  'This is a judgement-free nap zone.',
-  'I am thinking very loudly.',
-  'Paws for dramatic effect.',
-  'Please hold while I chase a sunbeam.'
+const helloMessage = 'Bonjour, I’m SamGPT. Ask boldly. I may answer like a genius or an orange cat.'
+const stickerQuotes = [
+  'chat, j’ai pété',
+  'mrrp. ça va?',
+  'one orange braincell',
+  'give me a snack',
+  'the vibes are immaculate',
+  'paws for dramatic effect',
+  'I have a plan',
+  'please admire my whiskers',
+  'sunbeam break!',
+  'ask boldly, human'
 ]
 const replies = [
   'Mrrp. That idea has whiskers, but no legs.',
@@ -45,22 +45,42 @@ const replies = [
   'Excellent question. Suspiciously excellent.',
   'Mandatory sunbeam break approved.'
 ]
-const currentQuote = computed(() => quotes[quoteIndex.value])
 const status = computed(() => busy.value ? 'Thinking…' : 'Proxy active')
 const currentMessage = computed(() => messages.value[messages.value.length - 1])
 
-let quoteTimer
+let typingTimer
+let quoteCursor = 0
 function pick(list) { return list[Math.floor(Math.random() * list.length)] }
-function rotateQuote() {
-  quoteVisible.value = false
-  window.setTimeout(() => {
-    quoteIndex.value = Math.floor(Math.random() * quotes.length)
-    quoteVisible.value = true
-  }, 180)
+function runQuoteLoop() {
+  const quote = stickerQuotes[quoteCursor]
+  let character = 1
+
+  function typeNext() {
+    typedQuote.value = quote.slice(0, character)
+    if (character < quote.length) {
+      character += 1
+      typingTimer = window.setTimeout(typeNext, 42 + Math.random() * 42)
+      return
+    }
+    typingTimer = window.setTimeout(deleteNext, 1700)
+  }
+
+  function deleteNext() {
+    if (character > 0) {
+      character -= 1
+      typedQuote.value = quote.slice(0, character)
+      typingTimer = window.setTimeout(deleteNext, 24 + Math.random() * 30)
+      return
+    }
+    quoteCursor = (quoteCursor + 1) % stickerQuotes.length
+    typingTimer = window.setTimeout(runQuoteLoop, 460)
+  }
+
+  typeNext()
 }
 function selectView(view) {
   activeView.value = view
-  if (view === 'new') messages.value = [{ id: Date.now(), role: 'assistant', text: 'Bonjour, I’m SamGPT. Ask boldly. I may answer like a genius or an orange cat.' }]
+  if (view === 'new') messages.value = [{ id: Date.now(), role: 'assistant', text: helloMessage }]
 }
 async function send(text = draft.value) {
   const cleanText = text.trim()
@@ -83,9 +103,9 @@ async function doGuestLogin() {
 
 onMounted(() => {
   if (auth) onAuthStateChanged(auth, value => { user.value = value })
-  quoteTimer = window.setInterval(rotateQuote, 4000)
+  runQuoteLoop()
 })
-onUnmounted(() => window.clearInterval(quoteTimer))
+onUnmounted(() => window.clearTimeout(typingTimer))
 </script>
 
 <template>
@@ -112,7 +132,15 @@ onUnmounted(() => window.clearInterval(quoteTimer))
         </button>
       </nav>
 
-      <div class="sticker"><img src="/assets/sticker-cat.png" alt="Sunglasses cat sticker" /></div>
+      <div class="sticker-stage">
+        <Transition name="quote" mode="out-in">
+          <div class="sticker-bubble" :key="quoteCursor">
+            {{ typedQuote }}<span class="typing-caret" aria-hidden="true" />
+            <span class="sticker-bubble-tail" />
+          </div>
+        </Transition>
+        <div class="sticker"><img src="/assets/sticker-cat.png" alt="Sunglasses cat sticker" /></div>
+      </div>
     </aside>
 
     <main class="main-column">
@@ -127,12 +155,10 @@ onUnmounted(() => window.clearInterval(quoteTimer))
       </section>
 
       <section class="chat-card">
-        <Transition name="quote" mode="out-in">
-          <div v-if="quoteVisible" :key="currentQuote" class="speech-bubble">
-            {{ currentQuote }}
-            <span class="speech-tail" />
-          </div>
-        </Transition>
+        <div v-if="activeView === 'new' || activeView === 'shared'" class="hello-bubble">
+          {{ helloMessage }}
+          <span class="hello-bubble-tail" />
+        </div>
 
         <div v-if="activeView === 'history'" class="panel-message">History will live here once the first communal thread is saved.</div>
         <div v-else-if="activeView === 'catsults'" class="panel-message">Catsults are loading: 100% nap science, 0% peer review.</div>

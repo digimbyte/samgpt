@@ -15,7 +15,7 @@ button { cursor: pointer; }
 .app-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 252px minmax(560px, 1fr) 286px;
+  grid-template-columns: 252px minmax(560px, 1fr) 350px;
   background: #fff7ef;
 }
 
@@ -44,8 +44,11 @@ button { cursor: pointer; }
 .nav-item:first-child { background: #f48218; color: #fff; }
 .nav-item.active:not(:first-child) { background: #39393d; color: #fff; }
 .nav-badge { width: 9px; height: 9px; margin-left: auto; border-radius: 50%; background: #f48218; }
-.sticker { position: absolute; bottom: 30px; left: 27px; width: 205px; transform: rotate(-5deg); }
+.sticker-stage { position: absolute; right: 18px; bottom: 22px; left: 18px; height: 244px; }
+.sticker { position: absolute; right: 0; bottom: 0; left: 0; width: 205px; transform: rotate(-5deg); }
 .sticker img { display: block; width: 100%; height: auto; }
+.sticker-bubble { position: absolute; z-index: 3; top: 0; left: 5px; width: 198px; min-height: 76px; padding: 14px 17px; border: 4px solid #202026; border-radius: 50%; background: #fffaf5; box-shadow: 0 6px 0 #20202620; color: #202026; transform: rotate(-6deg); text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; line-height: 1.15; }
+.sticker-bubble-tail { position: absolute; bottom: -23px; left: 54px; width: 34px; height: 30px; border-right: 4px solid #202026; border-bottom: 4px solid #202026; background: #fffaf5; transform: rotate(24deg) skew(-12deg); }
 
 .icon { position: relative; display: inline-block; flex: 0 0 20px; width: 20px; height: 20px; }
 .icon::before { position: absolute; inset: -5px 0 0; font-size: 21px; line-height: 20px; text-align: center; }
@@ -62,13 +65,13 @@ button { cursor: pointer; }
 .lurkers { display: flex; align-items: center; gap: 8px; margin-left: auto; padding: 12px 19px; border-radius: 27px; background: #35353a; color: #fff; font-weight: 700; white-space: nowrap; }
 
 .concept-hero { overflow: hidden; border: 1px solid #f2dece; border-radius: 28px; background: #fff9f2; box-shadow: 0 15px 30px #d9c8ba80; }
-.hero-art { display: block; width: 100%; height: auto; }
+.hero-art { display: block; width: 100%; height: auto; border-radius: 27px; }
 
 .chat-card { margin-top: 18px; padding: 29px 28px 24px; border: 1px solid #f3d9c1; border-radius: 34px; background: #fffaf5; box-shadow: 0 15px 30px #d9c8ba80; }
-.speech-bubble { position: relative; max-width: 720px; margin: 0 auto 26px; padding: 18px 36px; border: 1px solid #f1dfd2; border-radius: 38px; background: #fffaf5; box-shadow: 0 7px 20px #e8d9cc; text-align: center; font-size: 22px; font-weight: 700; transition: opacity .18s ease; }
-.speech-tail { position: absolute; left: 50%; bottom: -15px; border: 15px solid transparent; border-top-color: #f1dfd2; }
-.quote-enter-active, .quote-leave-active { transition: opacity .18s ease, transform .18s ease; }
-.quote-enter-from, .quote-leave-to { opacity: 0; transform: translateY(5px); }
+.hello-bubble { position: relative; max-width: 720px; margin: 0 auto 26px; padding: 18px 36px; border: 1px solid #f1dfd2; border-radius: 38px; background: #fffaf5; box-shadow: 0 7px 20px #e8d9cc; text-align: center; font-size: 22px; font-weight: 700; line-height: 1.24; }
+.hello-bubble-tail { position: absolute; left: 50%; bottom: -15px; border: 15px solid transparent; border-top-color: #f1dfd2; transform: translateX(-50%); }
+.typing-caret { display: inline-block; width: 2px; height: 1em; margin-left: 5px; vertical-align: -2px; background: #e8750e; animation: caret-blink .8s steps(1) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
 .chat-area { display: grid; gap: 18px; }
 .message-preview { min-height: 28px; text-align: center; color: #514b46; font-size: 17px; }
 .message-preview.thinking { color: #e8750e; }
@@ -105,7 +108,7 @@ button { cursor: pointer; }
 .card-art img { width: 100%; height: 100%; object-fit: cover; }
 
 @media (max-width: 1120px) {
-  .app-shell { grid-template-columns: 210px minmax(500px, 1fr) 230px; }
+  .app-shell { grid-template-columns: 210px minmax(500px, 1fr) 300px; }
   .main-column { padding-left: 20px; padding-right: 20px; }
   .info-card { margin-right: 12px; padding: 18px; }
   .sidebar { padding-left: 14px; padding-right: 14px; }
@@ -121,7 +124,6 @@ button { cursor: pointer; }
   .topbar { gap: 8px; }
   .topbar-chip { padding: 9px 11px; font-size: 12px; }
   .lurkers { padding: 9px 11px; font-size: 12px; }
-  .speech-bubble { padding: 16px 22px; font-size: 18px; }
   .chat-card { padding: 22px 16px 18px; }
   .composer textarea { font-size: 17px; }
 }
@@ -130,7 +132,7 @@ button { cursor: pointer; }
 @media (min-width: 641px) and (max-width: 900px) {
   .app-shell {
     display: grid;
-    grid-template-columns: 145px minmax(375px, 1fr) 190px;
+    grid-template-columns: 145px minmax(350px, 1fr) 245px;
     background: #fff7ef;
   }
 
@@ -159,7 +161,11 @@ button { cursor: pointer; }
   .lurkers { gap: 4px; padding: 8px 8px; font-size: 10px; }
   .concept-hero { border-radius: 18px; }
   .chat-card { margin-top: 10px; padding: 16px 12px 14px; border-radius: 22px; }
-  .speech-bubble { margin-bottom: 18px; padding: 11px 14px; font-size: 14px; }
+  .hello-bubble { margin-bottom: 18px; padding: 11px 14px; font-size: 14px; }
+  .sticker-stage { right: 5px; bottom: 12px; left: 5px; height: 154px; }
+  .sticker { width: 128px; }
+  .sticker-bubble { left: 0; width: 130px; min-height: 53px; padding: 9px 8px; border-width: 2px; font-size: 10px; }
+  .sticker-bubble-tail { bottom: -14px; left: 36px; width: 21px; height: 19px; border-width: 2px; }
   .message-preview { font-size: 11px; }
   .composer { padding: 10px 10px 6px; border-radius: 16px; }
   .composer textarea { height: 42px; font-size: 13px; }
