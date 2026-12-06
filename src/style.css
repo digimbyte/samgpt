@@ -47,9 +47,9 @@ button { cursor: pointer; }
 .sticker-stage { position: absolute; right: 18px; bottom: 22px; left: 18px; height: 244px; }
 .sticker { position: absolute; right: 0; bottom: 0; left: 0; width: 205px; transform: rotate(-5deg); }
 .sticker img { display: block; width: 100%; height: auto; }
-.sticker-arrow { position: absolute; z-index: 3; inset: 0; opacity: var(--bubble-opacity); pointer-events: none; }
-.sticker-tail { position: absolute; z-index: 1; top: var(--pointer-offset-y); left: calc(var(--bubble-left) + var(--pointer-offset-x)); width: 35px; height: 65px; object-fit: fill; }
-.sticker-bubble { position: absolute; top: var(--bubble-top); left: var(--bubble-left); width: var(--bubble-width); height: var(--bubble-height); z-index: 2; overflow: visible; color: var(--bubble-ink); background: transparent; transform: rotate(var(--bubble-tilt)); transform-origin: 50% 78%; }
+.sticker-arrow { position: absolute; z-index: 3; left: var(--pointer-left); top: var(--pointer-top); width: 35px; height: 65px; opacity: var(--bubble-opacity); pointer-events: none; }
+.sticker-tail { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.sticker-bubble { position: absolute; top: calc(var(--bubble-offset-y) - var(--bubble-height)); left: var(--bubble-offset-x); width: var(--bubble-width); height: var(--bubble-height); z-index: 2; overflow: visible; color: var(--bubble-ink); background: transparent; transform: rotate(var(--bubble-tilt)); transform-origin: 50% 78%; }
 .sticker-bubble::before, .sticker-bubble::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
 .sticker-bubble::before { z-index: 0; border-radius: 49% 51% 45% 55% / 57% 43% 56% 44%; background: var(--bubble-ink); transform: rotate(-1.5deg) scale(1.035, 1.065); }
 .sticker-bubble::after { z-index: 1; border-radius: 53% 47% 51% 49% / 48% 56% 44% 52%; background: var(--bubble-fill); transform: rotate(1deg) scale(.965, .91); }

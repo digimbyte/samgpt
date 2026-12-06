@@ -51,17 +51,21 @@ const replies = [
 ]
 const status = computed(() => busy.value ? 'Thinking…' : 'Proxy active')
 const currentMessage = computed(() => messages.value[messages.value.length - 1])
+function isCompactLayout() {
+  return window.matchMedia('(min-width: 641px) and (max-width: 900px)').matches
+}
 const stickerBubbleStyle = computed(() => {
+  const compactLayout = isCompactLayout()
   return {
     '--bubble-ink': '#202026',
     '--bubble-fill': '#fffaf5',
     '--bubble-tilt': '-5deg',
-    '--bubble-left': '20%',
-    '--bubble-top': '0px',
     '--bubble-width': `${bubbleWidth.value}px`,
     '--bubble-height': `${bubbleHeight.value}px`,
-    '--pointer-offset-x': `${Math.max(8, bubbleWidth.value * 0.36)}px`,
-    '--pointer-offset-y': `${Math.max(0, bubbleHeight.value - 6)}px`,
+    '--pointer-left': compactLayout ? '86px' : '154px',
+    '--pointer-top': compactLayout ? '66px' : '104px',
+    '--bubble-offset-x': `${-Math.max(70, bubbleWidth.value * 0.72)}px`,
+    '--bubble-offset-y': compactLayout ? '6px' : '8px',
     '--bubble-opacity': Math.min(1, bubbleMorph.value * 1.35)
   }
 })
@@ -81,7 +85,7 @@ let typeIndex = 0
 let bubbleMeasureCanvas
 function pick(list) { return list[Math.floor(Math.random() * list.length)] }
 function bubbleDimensions(text) {
-  const compactLayout = window.matchMedia('(min-width: 641px) and (max-width: 900px)').matches
+  const compactLayout = isCompactLayout()
   const fontSize = compactLayout ? 10 : 17
   const minimum = compactLayout ? { width: 70, height: 38 } : { width: 84, height: 52 }
   if (!text) return minimum
