@@ -1,0 +1,10 @@
+api.samgpt.online {
+    encode gzip
+    @api path /api/* /health
+    handle @api { reverse_proxy backend:8000 }
+    handle {
+        root * /srv/samgpt/dist
+        try_files {path} /index.html
+        file_server
+    }
+}

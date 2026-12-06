@@ -1,0 +1,19 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      MODEL_NAME: ${MODEL_NAME:-Qwen/Qwen2.5-3B-Instruct}
+      CORS_ORIGINS: https://samgpt.online
+    expose: ["8000"]
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dist:/srv/samgpt/dist:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [backend]
+volumes:
+  caddy_data:
+  caddy_config:
