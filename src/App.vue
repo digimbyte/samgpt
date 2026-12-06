@@ -56,6 +56,7 @@ function isCompactLayout() {
 }
 const stickerBubbleStyle = computed(() => {
   const compactLayout = isCompactLayout()
+  const pointerScale = 0.12 + (0.88 * bubbleMorph.value)
   return {
     '--bubble-ink': '#202026',
     '--bubble-fill': '#fffaf5',
@@ -64,14 +65,14 @@ const stickerBubbleStyle = computed(() => {
     '--bubble-height': `${bubbleHeight.value}px`,
     '--pointer-left': compactLayout ? '86px' : '154px',
     '--pointer-top': compactLayout ? '66px' : '104px',
-    '--pointer-scale': `${0.12 + (0.88 * bubbleMorph.value)}`,
-    '--bubble-offset-y': compactLayout ? '6px' : '8px',
+    '--pointer-scale': `${pointerScale}`,
+    '--bubble-offset-y': `${(compactLayout ? 6 : 8) + ((1 - pointerScale) * 65)}px`,
     '--bubble-opacity': Math.min(1, Math.max(0.85, bubbleMorph.value * 1.35))
   }
 })
 
 const phaseDurations = {
-  collapsed: 250,
+  collapsed: 2000,
   growing: 420,
   holding: 1700,
   shrinking: 360
