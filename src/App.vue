@@ -372,6 +372,7 @@ watch(localUserId, uid => {
       <section class="chat-card">
         <div class="hello-bubble">
           Bonjour, I’m <span class="hello-accent">SamGPT</span>. Ask boldly. I may answer like a genius or an orange cat.
+          <img class="hello-bubble-spark" src="/assets/message-burst.png" alt="" />
           <span class="hello-bubble-tail" />
         </div>
 
