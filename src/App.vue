@@ -89,7 +89,6 @@ const replies = [
   'Excellent question. Suspiciously excellent.',
   'Mandatory sunbeam break approved.'
 ]
-const currentMessage = computed(() => messages.value[messages.value.length - 1])
 const localUserId = computed(() => user.value?.uid || 'local-guest')
 const isLocalHost = computed(() => typeof window !== 'undefined' && ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname))
 function createId(prefix) {
@@ -317,6 +316,7 @@ async function send(text = draft.value) {
   activeView.value = 'chat'
   messages.value.push({ id: Date.now(), role: 'user', text: cleanText })
   draft.value = ''
+  persistThreads()
   busy.value = true
   await new Promise(resolve => window.setTimeout(resolve, 350))
   messages.value.push({ id: Date.now() + 1, role: 'assistant', text: pick(replies) })
@@ -377,8 +377,18 @@ watch(localUserId, uid => {
         </div>
 
         <div class="chat-area">
-          <div v-if="messages.length > 1 || busy" class="message-preview" :class="{ thinking: busy }">
-            {{ busy ? 'The orange braincell is thinking…' : currentMessage.text }}
+          <div v-if="messages.length > 1 || busy" class="message-thread" aria-live="polite">
+            <div
+              v-for="message in messages.slice(1)"
+              :key="message.id"
+              class="message-row"
+              :class="`message-row-${message.role}`"
+            >
+              <div class="message-bubble">{{ message.text }}</div>
+            </div>
+            <div v-if="busy" class="message-row message-row-assistant">
+              <div class="message-bubble message-bubble-thinking">The orange braincell is thinking…</div>
+            </div>
           </div>
 
           <div class="composer">

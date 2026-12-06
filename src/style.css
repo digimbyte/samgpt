@@ -90,8 +90,16 @@ button { cursor: pointer; }
 .typing-caret { display: inline-block; width: 2px; height: 1em; margin-left: 5px; vertical-align: -2px; background: #e8750e; animation: caret-blink .8s steps(1) infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
 .chat-area { display: grid; gap: 18px; }
-.message-preview { min-height: 28px; text-align: center; color: #514b46; font-size: 17px; }
-.message-preview.thinking { color: #e8750e; }
+.message-thread { display: grid; gap: 10px; max-height: 250px; overflow-y: auto; padding: 0 6px; }
+.message-row { display: flex; }
+.message-row-user { justify-content: flex-end; }
+.message-row-assistant { justify-content: flex-start; }
+.message-bubble { position: relative; max-width: min(78%, 560px); padding: 11px 15px; border: 1px solid #ead9ca; border-radius: 18px 18px 18px 4px; background: #fff; box-shadow: 0 4px 12px #d9ccc250; color: #514b46; font-size: 15px; line-height: 1.35; }
+.message-row-assistant .message-bubble::after, .message-row-user .message-bubble::after { content: ''; position: absolute; bottom: 5px; width: 10px; height: 10px; background: inherit; transform: rotate(45deg); }
+.message-row-assistant .message-bubble::after { left: -5px; border-left: 1px solid #ead9ca; border-bottom: 1px solid #ead9ca; }
+.message-row-user .message-bubble { border-color: #f58b21; border-radius: 18px 18px 4px 18px; background: #f58b21; color: #fff; }
+.message-row-user .message-bubble::after { right: -5px; border-top: 1px solid #f58b21; border-right: 1px solid #f58b21; }
+.message-bubble-thinking { color: #e8750e; }
 .composer { padding: 18px 18px 10px; border: 2px solid #f3ae70; border-radius: 25px; }
 .composer-auth { display: grid; gap: 13px; min-height: 102px; place-content: center; }
 .composer-auth p { margin: 0; color: #514b46; text-align: center; font-size: 16px; font-weight: 600; }
@@ -162,7 +170,7 @@ button { cursor: pointer; }
   .sticker-stage { right: 5px; bottom: 12px; left: 5px; height: 154px; }
   .sticker { width: 150px; }
   .sticker-bubble-content { padding: 5px 8px; font-size: 10px; }
-  .message-preview { font-size: 11px; }
+  .message-bubble { max-width: 86%; font-size: 11px; }
   .composer { padding: 10px 10px 6px; border-radius: 16px; }
   .composer textarea { height: 42px; font-size: 13px; }
   .composer-toolbar { gap: 5px; }
