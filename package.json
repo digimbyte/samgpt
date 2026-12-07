@@ -1,7 +1,16 @@
 {
   "name": "samgpt",
   "private": true,
-  "scripts": { "dev": "vite --host 0.0.0.0", "build": "vite build", "preview": "vite preview" },
-  "dependencies": { "@vitejs/plugin-vue": "latest", "vite": "latest", "vue": "latest", "firebase": "latest" },
-  "devDependencies": {}
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@vitejs/plugin-vue": "latest",
+    "firebase": "latest",
+    "three": "^0.187.0",
+    "vite": "latest",
+    "vue": "latest"
+  }
 }

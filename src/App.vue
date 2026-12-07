@@ -8,6 +8,7 @@ import ThreadList from './components/ThreadList.vue'
 import ComicBurst from './components/ComicBurst.vue'
 import SiteMenu from './components/SiteMenu.vue'
 import FallingToolButton from './components/FallingToolButton.vue'
+import CatMinigames from './components/CatMinigames.vue'
 
 const activeView = ref('chat')
 const draft = ref('')
@@ -607,6 +608,7 @@ onUnmounted(() => {
       <PromptChips :prompts="prompts" @select="text => send(text)" />
     </main>
     <SiteMenu :signed-in="!!user" :signing-out="signingOut" :error="signOutError" @sign-out="logout" />
+    <CatMinigames />
 
   </div>
 </template>
