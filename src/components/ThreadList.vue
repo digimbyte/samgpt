@@ -4,7 +4,7 @@ defineProps({
   activeId: { type: String, default: '' }
 })
 
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'delete'])
 function threadLabel(thread) {
   return thread.title || 'New chat'
 }

@@ -1,9 +1,13 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { auth, guestLogin, login, onAuthStateChanged } from './firebase'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { auth, guestLogin, login, onAuthStateChanged, signOut } from './firebase'
+import { catDialogue } from './catDialogue'
 import SidebarNav from './components/SidebarNav.vue'
 import PromptChips from './components/PromptChips.vue'
 import ThreadList from './components/ThreadList.vue'
+import ComicBurst from './components/ComicBurst.vue'
+import SiteMenu from './components/SiteMenu.vue'
+import FallingToolButton from './components/FallingToolButton.vue'
 
 const activeView = ref('chat')
 const draft = ref('')
@@ -11,10 +15,42 @@ const busy = ref(false)
 const user = ref(null)
 const authBusy = ref(false)
 const authError = ref('')
+const signingOut = ref(false)
+const signOutError = ref('')
+async function logout() {
+  if (signingOut.value) return
+  signingOut.value = true
+  signOutError.value = ''
+  persistThreads()
+  try {
+    if (auth) await signOut(auth)
+    else { user.value = null; resetUnauthenticatedChat() }
+    draft.value = ''
+  } catch {
+    signOutError.value = 'Could not sign out. Please try again.'
+  } finally {
+    signingOut.value = false
+  }
+}
 const threads = ref([])
 const activeThreadId = ref('')
 const typedQuote = ref('')
+const animationBeat = ref(0)
 const messages = ref([])
+const messageThread = ref(null)
+const atLatestMessage = ref(true)
+function updateChatScroll() {
+  const element = messageThread.value
+  atLatestMessage.value = !element || element.scrollHeight - element.scrollTop - element.clientHeight <= 24
+}
+function scrollToLatest() {
+  if (messageThread.value) messageThread.value.scrollTop = messageThread.value.scrollHeight
+  atLatestMessage.value = true
+}
+watch([messages, () => messages.value.length, busy], (current, previous) => {
+  if (current[0] !== previous[0] || atLatestMessage.value) scrollToLatest()
+  else updateChatScroll()
+}, { flush: 'post' })
 
 const navItems = [
   { id: 'new', icon: 'edit', label: 'New Chat' }
@@ -179,7 +215,7 @@ const replies = [
   'The braincell has returned with a small, shiny answer.',
   'You have asked. I have blinked. We are both doing great.'
 ]
-const localUserId = computed(() => user.value?.uid || 'local-guest')
+const localUserId = computed(() => user.value?.isAnonymous ? 'local-guest' : user.value?.uid || 'local-guest')
 const isLocalHost = computed(() => typeof window !== 'undefined' && ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname))
 function createId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -285,7 +321,6 @@ function isCompactLayout() {
   return window.matchMedia('(min-width: 641px) and (max-width: 900px)').matches
 }
 const stickerBubbleStyle = computed(() => {
-  const compactLayout = isCompactLayout()
   const pointerScale = 0.12 + (0.88 * bubbleMorph.value)
   return {
     '--bubble-ink': '#202026',
@@ -293,11 +328,9 @@ const stickerBubbleStyle = computed(() => {
     '--bubble-tilt': '-5deg',
     '--bubble-width': `${bubbleWidth.value}px`,
     '--bubble-height': `${bubbleHeight.value}px`,
-    '--pointer-left': compactLayout ? '86px' : '154px',
-    '--pointer-top': compactLayout ? '66px' : '104px',
     '--pointer-scale': `${pointerScale}`,
-    '--bubble-offset-y': `${(compactLayout ? 6 : 8) + ((1 - pointerScale) * 65)}px`,
-    '--bubble-opacity': Math.min(1, Math.max(0.85, bubbleMorph.value * 1.35))
+    '--bubble-offset-y': `${22.857 + ((1 - pointerScale) * 100)}%`,
+    '--bubble-opacity': bubblePhase.value === 'collapsed' ? 0 : Math.min(1, Math.max(0.85, bubbleMorph.value * 1.35))
   }
 })
 
@@ -311,18 +344,22 @@ const typingSpeed = 48
 const deletingSpeed = 28
 let animationFrame
 let phaseStarted = 0
-let quoteCursor = 0
+const quoteCursor = ref(0)
 let typeIndex = 0
 let bubbleMeasureCanvas
+let measuredBubble
+let measuredBubbleKey
 function pick(list) { return list[Math.floor(Math.random() * list.length)] }
 function pickNextQuote() {
   if (stickerQuotes.length < 2) return
-  let nextCursor = quoteCursor
-  while (nextCursor === quoteCursor) nextCursor = Math.floor(Math.random() * stickerQuotes.length)
-  quoteCursor = nextCursor
+  let nextCursor = quoteCursor.value
+  while (nextCursor === quoteCursor.value) nextCursor = Math.floor(Math.random() * stickerQuotes.length)
+  quoteCursor.value = nextCursor
 }
 function bubbleDimensions(text) {
   const compactLayout = isCompactLayout()
+  const measurementKey = `${compactLayout}:${text}`
+  if (measurementKey === measuredBubbleKey) return measuredBubble
   const fontSize = compactLayout ? 10 : 17
   const minimum = compactLayout ? { width: 70, height: 38 } : { width: 84, height: 52 }
   if (!text) return minimum
@@ -332,15 +369,16 @@ function bubbleDimensions(text) {
   const maxLineWidth = compactLayout ? 100 : 166
   const measuredWidth = context.measureText(text).width
   const lineCount = Math.max(1, Math.ceil(measuredWidth / maxLineWidth))
-  return {
+  measuredBubbleKey = measurementKey
+  measuredBubble = {
     width: Math.min(compactLayout ? 132 : 226, Math.max(minimum.width, Math.min(maxLineWidth, measuredWidth) + (compactLayout ? 34 : 46))),
     height: minimum.height + (lineCount - 1) * (compactLayout ? 13 : 20)
   }
+  return measuredBubble
 }
 function updateBubbleGeometry() {
   const seed = { width: 10, height: 10 }
-  const fullText = bubblePhase.value === 'shrinking' ? stickerQuotes[quoteCursor] : typedQuote.value
-  const target = bubbleDimensions(fullText)
+  const target = bubbleDimensions(stickerQuotes[quoteCursor.value])
   const morph = bubblePhase.value === 'collapsed'
     ? 0
     : bubblePhase.value === 'growing' || bubblePhase.value === 'shrinking'
@@ -365,7 +403,8 @@ function enterBubblePhase(next, now) {
   }
 }
 function runQuoteLoop(now = performance.now()) {
-  const quote = stickerQuotes[quoteCursor]
+  animationBeat.value = Math.floor(now / 1000) % 3
+  const quote = stickerQuotes[quoteCursor.value]
   const elapsed = now - phaseStarted
 
   if (bubblePhase.value === 'collapsed') {
@@ -413,7 +452,7 @@ async function authenticate(action) {
   authBusy.value = true
   try {
     user.value = await action()
-    if (!auth) loadThreads(user.value.uid, { restoreActive: false })
+    if (!auth) loadThreads(localUserId.value, { restoreActive: true })
   } catch (error) {
     authError.value = error?.message || 'Sign-in failed. Try again.'
   } finally {
@@ -421,6 +460,10 @@ async function authenticate(action) {
   }
 }
 async function send(text = draft.value) {
+  if (!user.value) {
+    authError.value = 'Sign in to send a message.'
+    return
+  }
   const cleanText = text.trim()
   if (!cleanText || busy.value) return
   if (!activeThreadId.value) {
@@ -433,19 +476,30 @@ async function send(text = draft.value) {
   draft.value = ''
   persistThreads()
   busy.value = true
-  await new Promise(resolve => window.setTimeout(resolve, 1000))
-  messages.value.push({ id: Date.now() + 1, role: 'assistant', text: pick(replies) })
+  const replyThreadId = activeThreadId.value
+  const replyUserId = user.value.uid
+  const generatedReply = await catDialogue(cleanText, messages.value.slice(0, -1))
   busy.value = false
-  persistThreads()
+  if (user.value?.uid !== replyUserId) return
+  const replyThread = threads.value.find(thread => thread.id === replyThreadId)
+  if (!replyThread) return
+  const reply = { id: createId('message'), role: 'assistant', text: generatedReply || pick(replies), aiAccepted: Boolean(generatedReply) }
+  if (activeThreadId.value === replyThreadId) {
+    messages.value.push(reply)
+    persistThreads()
+  } else {
+    replyThread.messages.push(reply)
+    replyThread.updatedAt = Date.now()
+    saveThreads()
+  }
 }
+let unsubscribeAuth
 onMounted(() => {
   if (auth) {
-    let initialAuthState = true
-    onAuthStateChanged(auth, value => {
+    unsubscribeAuth = onAuthStateChanged(auth, value => {
       user.value = value
-      if (value) loadThreads(value.uid, { restoreActive: initialAuthState })
+      if (value) loadThreads(localUserId.value, { restoreActive: true })
       else resetUnauthenticatedChat()
-      initialAuthState = false
     })
   } else {
     resetUnauthenticatedChat()
@@ -454,6 +508,7 @@ onMounted(() => {
   animationFrame = window.requestAnimationFrame(runQuoteLoop)
 })
 onUnmounted(() => {
+  unsubscribeAuth?.()
   persistThreads()
   window.cancelAnimationFrame(animationFrame)
 })
@@ -479,11 +534,14 @@ onUnmounted(() => {
           <img class="sticker-tail" src="/assets/sticker-tail.png" alt="" />
           <div class="sticker-bubble" :class="{ 'is-seed': bubbleWidth <= 10.25 }" aria-live="polite">
             <span class="sticker-bubble-content">
-              <span>{{ typedQuote }}<span v-if="bubblePhase === 'typing'" class="typing-caret" aria-hidden="true" /></span>
+              <span>{{ typedQuote }}<span v-if="bubblePhase === 'typing'" class="typing-caret" aria-hidden="true" /><span class="typing-reserved" aria-hidden="true">{{ stickerQuotes[quoteCursor].slice(typedQuote.length) }}</span></span>
             </span>
           </div>
         </div>
-        <div class="sticker"><img src="/assets/sticker-cat.png" alt="Sunglasses cat sticker" /></div>
+        <div class="sticker" :style="{ transform: `rotate(${[-5, -2, -7][animationBeat]}deg)` }">
+          <img class="sticker-head" src="/assets/sticker-cat.png" alt="Sunglasses cat sticker" />
+          <ComicBurst class="sticker-burst" kind="sticker" :beat="animationBeat" />
+        </div>
       </div>
     </aside>
 
@@ -495,25 +553,29 @@ onUnmounted(() => {
       <section class="chat-card">
         <div class="hello-bubble">
           Bonjour, I’m <span class="hello-accent">SamGPT</span>. Ask boldly. I may answer like a genius or an orange cat.
-          <img class="hello-bubble-spark" src="/assets/message-burst.png" alt="" />
+          <ComicBurst class="hello-bubble-spark" kind="hello" :beat="animationBeat" />
           <span class="hello-bubble-tail" />
         </div>
 
         <div class="chat-area">
-          <div v-if="messages.length > 1 || busy" class="message-thread" aria-live="polite">
+          <div v-if="messages.length > 1 || busy" class="chat-history">
+          <div ref="messageThread" class="message-thread" aria-live="polite" @scroll="updateChatScroll">
             <div
-              v-for="message in messages.slice(1)"
+              v-for="(message, messageIndex) in messages.slice(1)"
               :key="message.id"
               class="message-row"
               :class="`message-row-${message.role}`"
             >
-              <img v-if="message.role === 'assistant'" class="response-burst" src="/assets/message-burst.png" alt="" />
+              <ComicBurst v-if="message.role === 'assistant'" class="response-burst" kind="message" :beat="animationBeat" :seed="messageIndex" />
               <div class="message-bubble">{{ message.text }}</div>
             </div>
             <div v-if="busy" class="message-row message-row-assistant">
-              <img class="response-burst" src="/assets/message-burst.png" alt="" />
+              <ComicBurst class="response-burst" kind="message" :beat="animationBeat" :seed="messages.length" />
               <div class="message-bubble message-bubble-thinking">The orange braincell is thinking…</div>
             </div>
+          </div>
+
+          <button v-if="!atLatestMessage" type="button" class="latest-message-button" aria-label="Scroll to latest message" @click="scrollToLatest">↓</button>
           </div>
 
           <div class="composer">
@@ -532,9 +594,9 @@ onUnmounted(() => {
             <template v-else>
               <textarea v-model="draft" placeholder="Ask Sam something dangerous, brilliant, or stupid…" @keydown.enter.exact.prevent="send()" />
               <div class="composer-toolbar">
-                <button aria-label="Attach">⌕</button>
-                <button aria-label="Browse">◎</button>
-                <button aria-label="Tune">☷</button>
+                <FallingToolButton label="Attach" icon="⌕" />
+                <FallingToolButton label="Browse" icon="◎" />
+                <FallingToolButton label="Tune" icon="☷" />
                 <button class="send-button" aria-label="Send" @click="send()">➤</button>
               </div>
             </template>
@@ -542,8 +604,9 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <PromptChips :prompts="prompts" @select="send" />
+      <PromptChips :prompts="prompts" @select="text => send(text)" />
     </main>
+    <SiteMenu :signed-in="!!user" :signing-out="signingOut" :error="signOutError" @sign-out="logout" />
 
   </div>
 </template>

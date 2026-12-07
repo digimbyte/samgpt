@@ -1,32 +1,23 @@
 # SamGPT
 
-Cross-platform two-part scaffold for a private, SFW cat chatbot.
+Static Vue cat chatbot hosted on Firebase Hosting, using Firebase Authentication, App Check, and Firebase AI Logic. No local backend is required.
 
-- `src/`: static Vue SPA, deployable to Firebase Hosting, with Google/guest Firebase Auth.
-- `backend/`: FastAPI service with a single-slot GPU semaphore.
-- `Caddyfile`: HTTPS reverse proxy for `api.samgpt.online`; point Cloudflare DNS at this host.
-- `docker-compose.yml`: Ubuntu server deployment for Caddy + API.
+## Local development
 
-## Firebase setup
-
-Create a Firebase project, enable Authentication → Google and Anonymous, copy `.env.example` to `.env`, and fill in the web app values. Then build and deploy the static client with `npm run build` and `firebase deploy --only hosting`.
-
-## Local development (Windows or Ubuntu)
+Copy `.env.example` to `.env` and fill in the Firebase configuration and reCAPTCHA Enterprise site key.
 
 ```sh
 npm install
 npm run dev
 ```
 
-In another terminal:
+AI requests require a domain allowed by the reCAPTCHA key. Blocked topics, unavailable AI, and quota errors use the existing canned responses.
+
+## Hosting
 
 ```sh
-cd backend
-python -m venv .venv
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
-# Ubuntu/macOS:       source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m uvicorn main:app --reload --port 8000
+npm run build
+firebase deploy --only hosting --project samgpt-online
 ```
 
-For the real GPU adapter, wire `generate_reply()` to Ollama, llama.cpp, or vLLM. A 3B–7B instruct model in 4-bit quantization is a sensible starting range; confirm GPU VRAM and model license before choosing the exact model.
+Keep the Firebase project on the no-cost Spark plan. Do not attach billing or switch to a paid provider.
